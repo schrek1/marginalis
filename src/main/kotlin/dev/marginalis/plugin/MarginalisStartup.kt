@@ -12,6 +12,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import dev.marginalis.core.AnchorPolicy
 import dev.marginalis.core.CommentThread
 import dev.marginalis.core.ThreadStatus
+import dev.marginalis.plugin.actions.FileThreadsTabRowAction
 import dev.marginalis.plugin.store.MarginalisPersistence
 import dev.marginalis.plugin.store.MarginalisStore
 import dev.marginalis.plugin.ui.CoalescedEdtRunner
@@ -22,6 +23,7 @@ import dev.marginalis.plugin.ui.tab.ProjectTab
 class MarginalisStartup : ProjectActivity {
 
     override suspend fun execute(project: Project) {
+        ApplicationManager.getApplication().invokeLater { FileThreadsTabRowAction.attachToTabRow() }
         val store = MarginalisStore.getInstance(project)
 
         store.threads.addListener { thread ->
