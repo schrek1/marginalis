@@ -4,6 +4,7 @@ import com.intellij.ide.plugins.DynamicPluginListener
 import com.intellij.ide.plugins.IdeaPluginDescriptor
 import com.intellij.openapi.editor.impl.DocumentMarkupModel
 import com.intellij.openapi.project.ProjectManager
+import dev.marginalis.plugin.actions.FileThreadsTabRowAction
 import dev.marginalis.plugin.store.MarginalisPersistence
 import dev.marginalis.plugin.store.MarginalisStore
 import dev.marginalis.plugin.ui.FileTurn
@@ -23,6 +24,7 @@ class MarginalisUnloadListener : DynamicPluginListener {
         if (pluginDescriptor.pluginId.idString != "dev.marginalis.plugin") return
 
         TurnSignalIconPatcher.withdraw()
+        FileThreadsTabRowAction.detachFromTabRow()
         for (project in ProjectManager.getInstance().openProjects) {
             if (project.isDisposed) continue
             FileTurn.redrawAll(project)

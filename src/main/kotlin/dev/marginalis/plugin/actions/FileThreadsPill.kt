@@ -6,6 +6,8 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
+import com.intellij.openapi.actionSystem.Constraints
+import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.Presentation
 import com.intellij.openapi.actionSystem.ex.CustomComponentAction
 import com.intellij.ui.JBColor
@@ -43,6 +45,22 @@ class FileThreadsTabRowAction : AnAction(), CustomComponentAction {
 
     internal companion object {
         const val PLACE = "MarginalisFileThreadsPill"
+        private const val ID = "marginalis.fileThreadsTabRow"
+        private const val TAB_ROW_GROUP = "EditorTabsToolbarActions"
+
+        /** Puts the pill into the tab row's toolbar; IDEs older than 2026 have no such toolbar, so nothing is added there. */
+        fun attachToTabRow() {
+            val manager = ActionManager.getInstance()
+            val group = manager.getAction(TAB_ROW_GROUP) as? DefaultActionGroup ?: return
+            val pill = manager.getAction(ID) ?: return
+            if (!group.containsAction(pill)) group.add(pill, Constraints.FIRST)
+        }
+
+        fun detachFromTabRow() {
+            val manager = ActionManager.getInstance()
+            val group = manager.getAction(TAB_ROW_GROUP) as? DefaultActionGroup ?: return
+            manager.getAction(ID)?.let(group::remove)
+        }
     }
 }
 

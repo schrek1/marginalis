@@ -96,9 +96,7 @@
             <reference ref="marginalis.nextFileThread"/>
         </group>
         <action id="marginalis.fileThreadsTabRow"
-                class="dev.marginalis.plugin.actions.FileThreadsTabRowAction">
-            <add-to-group group-id="EditorTabsToolbarActions" anchor="first"/>
-        </action>
+                class="dev.marginalis.plugin.actions.FileThreadsTabRowAction"/>
         <action id="marginalis.selectOpenedThread"
                 class="dev.marginalis.plugin.ui.toolwindow.SelectOpenedThreadAction"
                 text="Select Opened Thread"
