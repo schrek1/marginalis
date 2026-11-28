@@ -65,7 +65,7 @@ class FileThreadsAction : AnAction() {
         }
     }
 
-    private companion object {
+    internal companion object {
         fun threadsOf(project: Project?, file: VirtualFile?): List<CommentThread> {
             if (project == null || file == null) return emptyList()
             val path = ProjectPaths.of(project, file) ?: return emptyList()
