@@ -10,6 +10,7 @@ import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DataSink
 import com.intellij.openapi.actionSystem.DefaultActionGroup
+import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.actionSystem.ToggleAction
 import com.intellij.openapi.actionSystem.UiDataProvider
 import com.intellij.openapi.Disposable
@@ -22,6 +23,7 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ToolWindowFactory
+import com.intellij.openapi.wm.ex.ToolWindowEx
 import com.intellij.pom.Navigatable
 import com.intellij.ui.ColoredTreeCellRenderer
 import com.intellij.ui.PopupHandler
@@ -116,19 +118,27 @@ class MarginalisToolWindowFactory : ToolWindowFactory, DumbAware {
         val common = CommonActionsManager.getInstance()
         toolWindow.setTitleActions(
             listOf(
-                CommentOnProjectAction(),
                 FirstStepAction(panel),
                 common.createPrevOccurenceAction(panel),
                 common.createNextOccurenceAction(panel),
                 LastStepAction(panel),
-                ExpandLevelAction(panel),
-                CollapseLevelAction(panel),
                 FilterMenuAction(panel),
-                WalkthroughLayoutMenuAction(panel),
                 AgentPresenceGroup(),
                 SubmitRoundAction(),
+            ),
+        )
+        // The platform clips a title toolbar that does not fit, with no overflow, so the actions not used many times a
+        // day live in the window's ⋮ menu.
+        (toolWindow as? ToolWindowEx)?.setAdditionalGearActions(
+            DefaultActionGroup(
+                CommentOnProjectAction(),
+                WalkthroughLayoutMenuAction(panel),
+                ExpandLevelAction(panel),
+                CollapseLevelAction(panel),
+                Separator.getInstance(),
                 ProjectLiveAction(),
                 StopAgentsGroup(),
+                Separator.getInstance(),
                 ResolveAllAction(),
                 ClearAllAction(),
             ),

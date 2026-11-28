@@ -11,13 +11,22 @@ import dev.marginalis.plugin.ui.tab.ProjectTabState
 
 class ToolWindowActionsTest : ToolWindowTestCase() {
 
-    fun testTheTitleBarOffersTheMarginsActionsInOrder() {
+    fun testTheTitleBarOffersTheEverydayActionsInOrder() {
         assertEquals(
             listOf(
-                "Comment on Project", "First Step", "Previous Occurrence", "Next Occurrence", "Last Step", "Expand", "Collapse",
-                "Filter", "Walkthrough Layout", "Submit round", "Make every open thread live", "Stop agents", "Resolve All", "Delete All",
+                "First Step", "Previous Occurrence", "Next Occurrence", "Last Step",
+                "Filter", "Submit round",
             ),
             window.toolbar(),
+        )
+    }
+
+    fun testTheWindowMenuOffersTheRarelyUsedActionsInOrder() {
+        assertEquals(
+            listOf(
+                "Comment on Project", "Walkthrough Layout", "Expand", "Collapse", "Make every open thread live", "Stop agents", "Resolve All", "Delete All",
+            ),
+            window.gearMenu(),
         )
     }
 

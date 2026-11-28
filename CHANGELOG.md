@@ -7,6 +7,16 @@ History before 0.1.19 lives in git tags.
 
 ## [Unreleased]
 
+### Fixed
+
+- A narrow Marginalis tool window keeps its title and every header
+  button. Comment on Project, Walkthrough Layout, Expand, Collapse, Make
+  every open thread live, Stop agents, Resolve All and Delete All moved
+  into the window's ⋮ menu; the step arrows, Filter and Submit round stay
+  in the header.
+- In a narrow thread panel, Reply and Agree always show in full; the
+  "⌘⏎ submits" hint shortens first.
+
 ### Added
 
 - Navigate › Select In › Marginalis finds the thread on the caret's line

@@ -658,15 +658,17 @@ class ThreadPanel(
                     isOpaque = false
                     add(ActionLink("Reply…") { focusReply() }.apply { font = JBUI.Fonts.smallFont() })
                     add(agreeLink)
-                    add(
-                        JBLabel("⌘⏎ submits").apply {
-                            font = JBUI.Fonts.smallFont()
-                            foreground = UIUtil.getContextHelpForeground()
-                            border = JBUI.Borders.emptyLeft(8)
-                        },
-                    )
                 },
                 BorderLayout.WEST,
+            )
+            // In the centre the hint takes only the room Reply and Agree leave, and shortens to "…" in a narrow panel.
+            add(
+                JBLabel("⌘⏎ submits").apply {
+                    font = JBUI.Fonts.smallFont()
+                    foreground = UIUtil.getContextHelpForeground()
+                    border = JBUI.Borders.emptyLeft(8)
+                },
+                BorderLayout.CENTER,
             )
         }
         setComposerExpanded(false)

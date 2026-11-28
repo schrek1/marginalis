@@ -10,6 +10,11 @@ import java.awt.event.KeyEvent
 import java.text.DateFormatSymbols
 import java.util.Locale
 import javax.swing.JLabel
+import javax.swing.SwingUtilities
+import java.awt.Component
+import java.awt.Container
+import java.awt.Rectangle
+import com.intellij.ui.components.ActionLink
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.ui.JBColor
 import com.intellij.util.ui.UIUtil
@@ -932,5 +937,40 @@ class ThreadPanelTest : HttpContractTestCase() {
         val shades = mutableSetOf(working.foreground)
 
         PlatformTestUtil.waitWithEventsDispatching("the name never pulsed", { shades.add(working.foreground); shades.size > 1 }, 5)
+    }
+
+    fun testInANarrowPanelTheSubmitHintGivesWayWhileReplyAndAgreeShowInFull() {
+        sample()
+        val panel = user.open(agent.addOnLine(5))
+        val hint = UIUtil.findComponentsOfType(panel, JLabel::class.java).single { it.text == "⌘⏎ submits" }
+        layOutAt(panel, WIDE)
+        val roomForHalfTheHint = inPanel(panel, hint).x + hint.preferredSize.width / 2 + panel.insets.right
+
+        layOutAt(panel, roomForHalfTheHint)
+
+        val visibleRight = panel.width - panel.insets.right
+        for (text in listOf("Reply…", "Agree")) {
+            val link = UIUtil.findComponentsOfType(panel, ActionLink::class.java).single { it.text == text }
+            assertTrue("$text is clipped", inPanel(panel, link).maxX <= visibleRight)
+            assertEquals("$text is shortened", link.preferredSize.width, link.width)
+        }
+        assertTrue("the hint runs past the panel", inPanel(panel, hint).maxX <= visibleRight)
+        assertTrue("the hint is not shortened", hint.width < hint.preferredSize.width)
+    }
+
+    private fun layOutAt(panel: ThreadPanel, width: Int) {
+        fun layOut(component: Component) {
+            component.doLayout()
+            (component as? Container)?.components?.forEach(::layOut)
+        }
+        panel.setSize(width, panel.preferredSize.height)
+        layOut(panel)
+    }
+
+    private fun inPanel(panel: ThreadPanel, component: Component): Rectangle =
+        SwingUtilities.convertRectangle(component.parent, component.bounds, panel)
+
+    private companion object {
+        const val WIDE = 1000
     }
 }
