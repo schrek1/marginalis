@@ -21,6 +21,7 @@ object ThreadInlayManager {
 
     private val OPEN_INLAYS = Key.create<MutableMap<String, Pair<Inlay<*>, ThreadPanel>>>("marginalis.open.inlays")
     private val STORE_SUBSCRIPTION = Key.create<Disposable>("marginalis.store.subscription")
+    private val PAGE_AT_BOTTOM_BEFORE = Key.create<Boolean>("marginalis.page.at.bottom.before")
 
     val SHOWN_THREADS = Key.create<ShownThreads>("marginalis.shown.threads")
 
@@ -107,6 +108,7 @@ object ThreadInlayManager {
                 offset,
             ),
         ) ?: return null
+        keepScrollRoomBelow(editor, inlay)
         // The panel sizes from the live viewport width; scrolling fires this
         // too, with the width unchanged.
         editor.scrollingModel.addVisibleAreaListener(
@@ -118,6 +120,24 @@ object ThreadInlayManager {
         openInlays(editor)[thread.id] = inlay to panel
         installStoreListener(project, editor)
         return panel
+    }
+
+    /**
+     * A panel near the end of a short file would otherwise end at the editor's bottom edge, under any toolbar floating
+     * there; a page of scroll room below the last line lets it rise clear. The editor's own setting comes back once its
+     * last panel closes.
+     */
+    private fun keepScrollRoomBelow(editor: Editor, inlay: Inlay<*>) {
+        val settings = editor.settings
+        if (editor.getUserData(PAGE_AT_BOTTOM_BEFORE) == null) {
+            editor.putUserData(PAGE_AT_BOTTOM_BEFORE, settings.isAdditionalPageAtBottom)
+            settings.isAdditionalPageAtBottom = true
+        }
+        Disposer.register(inlay) {
+            if (editor.isDisposed || openInlays(editor).values.any { (other, _) -> other !== inlay && other.isValid }) return@register
+            editor.getUserData(PAGE_AT_BOTTOM_BEFORE)?.let { before -> settings.isAdditionalPageAtBottom = before }
+            editor.putUserData(PAGE_AT_BOTTOM_BEFORE, null)
+        }
     }
 
     private fun lineOf(project: Project, editor: Editor, thread: CommentThread): Int? {
@@ -138,6 +158,7 @@ object ThreadInlayManager {
         for (editor in EditorFactory.getInstance().allEditors) {
             editor.getUserData(OPEN_INLAYS)?.values?.forEach { (inlay, _) -> Disposer.dispose(inlay) }
             editor.putUserData(OPEN_INLAYS, null)
+            editor.putUserData(PAGE_AT_BOTTOM_BEFORE, null)
             editor.getUserData(STORE_SUBSCRIPTION)?.let(Disposer::dispose)
             editor.putUserData(SHOWN_THREADS, null)
         }

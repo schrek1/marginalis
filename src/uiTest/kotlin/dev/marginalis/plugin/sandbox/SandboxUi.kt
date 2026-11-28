@@ -889,6 +889,57 @@ function messagePane(root, opening) {
         )
     }
 
+    /** Whether the file's editor scrolls a page past its last line (Settings → Editor → virtual space at file bottom). */
+    fun editorShowsPageAtBottom(file: String): Boolean =
+        js(EDITORS + "String(textEditorOf('$file').getSettings().isAdditionalPageAtBottom())") == "true"
+
+    /** Scrolls the file's editor down as far as it goes. */
+    fun scrollEditorToBottom(file: String) {
+        js(
+            EDITORS + """
+            var editor = textEditorOf('$file');
+            var scrolling = editor.getScrollingModel();
+            scrolling.disableAnimation();
+            scrolling.scrollVertically(editor.getContentComponent().getHeight());
+            scrolling.enableAnimation();
+            String(true)
+            """,
+        )
+    }
+
+    data class PanelInView(val panelTop: Int, val panelBottom: Int, val replyLinkBottom: Int, val viewHeight: Int)
+
+    /** Where the thread's panel and its `Reply…` link sit, in pixels from the top of the file's editor view. */
+    fun panelInView(file: String, threadId: String): PanelInView {
+        val view = obj(
+            js(
+                EDITORS + FIND + """
+                var editor = textEditorOf('$file');
+                var content = editor.getContentComponent();
+                var visible = editor.getScrollingModel().getVisibleArea();
+                var link = find(component, function (c) {
+                    return c instanceof com.intellij.ui.components.ActionLink && c.getText() == 'Reply…';
+                });
+                if (link == null) throw 'the panel shows no Reply… link';
+                var top = javax.swing.SwingUtilities.convertPoint(component, 0, 0, content).y - visible.y;
+                String(JSON.stringify({
+                    panelTop: top,
+                    panelBottom: top + component.getHeight(),
+                    replyLinkBottom: javax.swing.SwingUtilities.convertPoint(link, 0, link.getHeight(), content).y - visible.y,
+                    viewHeight: visible.height
+                }))
+                """,
+                threadPanel(threadId),
+            ),
+        )
+        return PanelInView(
+            view.get("panelTop").asInt,
+            view.get("panelBottom").asInt,
+            view.get("replyLinkBottom").asInt,
+            view.get("viewHeight").asInt,
+        )
+    }
+
     data class ThreadInView(val messageTop: Int, val panelBottom: Int, val viewHeight: Int)
 
     /**
