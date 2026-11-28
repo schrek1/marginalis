@@ -72,6 +72,15 @@
                 description="Start a margin thread about this file as a whole — no line, nothing to drift">
             <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="marginalis.addComment"/>
         </action>
+        <!-- One place answering "what is in this file?" across walkthroughs,
+             loose comments and resolved threads. -->
+        <action id="marginalis.fileThreads"
+                class="dev.marginalis.plugin.actions.FileThreadsAction"
+                text="Margin Threads in This File"
+                description="List every margin thread in this file and jump to one">
+            <add-to-group group-id="EditorTabsToolbarActions" anchor="first"/>
+            <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="marginalis.commentOnFile"/>
+        </action>
         <action id="marginalis.selectOpenedThread"
                 class="dev.marginalis.plugin.ui.toolwindow.SelectOpenedThreadAction"
                 text="Select Opened Thread"

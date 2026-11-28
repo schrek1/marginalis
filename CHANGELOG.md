@@ -7,6 +7,15 @@ History before 0.1.19 lives in git tags.
 
 ## [Unreleased]
 
+### Added
+
+- See everything in a file at once. A file with margin threads gets a
+  Marginalis button in its editor tab row; click it for every thread of
+  the file in one list, from all walkthroughs, loose comments and
+  resolved ones, by line with the resolved ones greyed out at the end.
+  Type to filter, pick one to jump to it. The same list is in the
+  editor's right-click menu and in Find Action.
+
 ## [0.2.11] - 2026-11-14
 
 Thanks to [@schrek1](https://github.com/schrek1) for the Margin tab choice, the plain-text fallback and the keep-open stepping in this release.
