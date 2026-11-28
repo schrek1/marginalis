@@ -79,6 +79,40 @@ var root = window.getComponent();
 while (root.getParent() != null && root.getClass().getName().indexOf('InternalDecorator') < 0) root = root.getParent();
 """
 
+    /** The actions of the window's ⋮ menu (MARG-246), found by class; `context` is the tool window's data context. */
+    private const val MENU = """
+var window = com.intellij.openapi.wm.ToolWindowManager.getInstance(project).getToolWindow('Marginalis');
+if (!window.isVisible()) window.show(null);
+var context = com.intellij.ide.DataManager.getInstance().getDataContext(window.getComponent());
+function menuAction(simpleName) {
+    var field = window.getClass().getDeclaredField('additionalGearActions');
+    field.setAccessible(true);
+    var group = field.get(window);
+    if (group == null) throw '$NO_HEADER_BUTTON ' + simpleName;
+    var children = group.getChildActionsOrStubs();
+    for (var i = 0; i < children.length; i++) if (String(children[i].getClass().getSimpleName()) == simpleName) return children[i];
+    throw 'no ' + simpleName + ' in the tool window menu';
+}
+// The first menu action that shows one of `names` once updated (Expand and Collapse rename themselves), with its event.
+function menuActionShowing(names) {
+    var field = window.getClass().getDeclaredField('additionalGearActions');
+    field.setAccessible(true);
+    var group = field.get(window);
+    if (group == null) return null;
+    var children = group.getChildActionsOrStubs();
+    for (var n = 0; n < names.length; n++) {
+        for (var i = 0; i < children.length; i++) {
+            var event = com.intellij.openapi.actionSystem.AnActionEvent.createEvent(
+                children[i], context, children[i].getTemplatePresentation().clone(),
+                'MarginalisSandbox', com.intellij.openapi.actionSystem.ActionUiKind.NONE, null);
+            children[i].update(event);
+            if (event.getPresentation().getText() == names[n]) return [children[i], event];
+        }
+    }
+    return null;
+}
+"""
+
     // --- header -------------------------------------------------------------------------------------------------
 
     /**
@@ -92,7 +126,7 @@ while (root.getParent() != null && root.getClass().getName().indexOf('InternalDe
         var token = ""
         retryWhileHeaderIsBuilt("none of ${names.toList()} is in the tool window header") {
             token = js(
-                FIND + HEADER + """
+                FIND + HEADER + MENU + """
                 var names = ${lit(names)};
                 var button = null;
                 for (var n = 0; n < names.length && button == null; n++) {
@@ -101,11 +135,18 @@ while (root.getParent() != null && root.getClass().getName().indexOf('InternalDe
                             && c.getPresentation().getText() == names[n];
                     });
                 }
-                if (button == null) throw '$NO_HEADER_BUTTON ' + names.join(' / ');
-                var action = button.getAction();
-                var event = com.intellij.openapi.actionSystem.AnActionEvent.createEvent(
-                    action, com.intellij.ide.DataManager.getInstance().getDataContext(button), button.getPresentation().clone(),
-                    'MarginalisSandbox', com.intellij.openapi.actionSystem.ActionUiKind.NONE, null);
+                var action, event;
+                if (button != null) {
+                    action = button.getAction();
+                    event = com.intellij.openapi.actionSystem.AnActionEvent.createEvent(
+                        action, com.intellij.ide.DataManager.getInstance().getDataContext(button), button.getPresentation().clone(),
+                        'MarginalisSandbox', com.intellij.openapi.actionSystem.ActionUiKind.NONE, null);
+                } else {
+                    var found = menuActionShowing(names);
+                    if (found == null) throw '$NO_HEADER_BUTTON ' + names.join(' / ');
+                    action = found[0];
+                    event = found[1];
+                }
                 String(performLater(action, event))
                 """,
             )
@@ -156,8 +197,8 @@ while (root.getParent() != null && root.getClass().getName().indexOf('InternalDe
     }
 
     /**
-     * Presses the header's "Make every open thread live" toggle once its own update enables it (turning it on needs a
-     * listening agent): the toolbar repaints its text asynchronously, so the button is found by its action.
+     * Presses the ⋮ menu's "Make every open thread live" toggle once its own update enables it (turning it on needs a
+     * listening agent).
      */
     fun toggleProjectLive() {
         val begun = System.nanoTime()
@@ -178,17 +219,12 @@ while (root.getParent() != null && root.getClass().getName().indexOf('InternalDe
 
     private fun projectLiveToggle(press: Boolean): String {
         var outcome = ""
-        retryWhileHeaderIsBuilt("no live toggle in the tool window header") {
+        retryWhileHeaderIsBuilt("no live toggle in the tool window menu") {
             outcome = js(
-                FIND + HEADER + """
-                var button = find(root, function (c) {
-                    return c instanceof com.intellij.openapi.actionSystem.impl.ActionButton
-                        && c.getAction().getClass().getSimpleName() == 'ProjectLiveAction';
-                });
-                if (button == null) throw '$NO_HEADER_BUTTON ProjectLiveAction';
-                var action = button.getAction();
+                MENU + """
+                var action = menuAction('ProjectLiveAction');
                 var event = com.intellij.openapi.actionSystem.AnActionEvent.createEvent(
-                    action, com.intellij.ide.DataManager.getInstance().getDataContext(button), button.getPresentation().clone(),
+                    action, context, action.getTemplatePresentation().clone(),
                     'MarginalisSandbox', com.intellij.openapi.actionSystem.ActionUiKind.NONE, null);
                 action.update(event);
                 ${if (press) "String(performLater(action, event))" else "String(event.getPresentation().isEnabled() ? 'enabled' : 'disabled')"}
@@ -199,26 +235,20 @@ while (root.getParent() != null && root.getClass().getName().indexOf('InternalDe
     }
 
     /**
-     * Picks an entry of the header's Walkthrough Layout menu through the button's own action group; `selected = false`
+     * Picks an entry of the ⋮ menu's Walkthrough Layout submenu through its own action group; `selected = false`
      * clears a ticked toggle, as a click on it does.
      */
     fun chooseWalkthroughLayout(label: String, selected: Boolean = true) {
         val escaped = lit(label)
-        retryWhileHeaderIsBuilt("no Walkthrough Layout button in the tool window header") {
+        retryWhileHeaderIsBuilt("no Walkthrough Layout in the tool window menu") {
             js(
-                FIND + HEADER + """
-                var button = find(root, function (c) {
-                    return c instanceof com.intellij.openapi.actionSystem.impl.ActionButton
-                        && String(c.getAction().getClass().getSimpleName()) == 'WalkthroughLayoutMenuAction';
-                });
-                if (button == null) throw '$NO_HEADER_BUTTON Walkthrough Layout';
-                var children = button.getAction().getChildActionsOrStubs();
+                MENU + """
+                var children = menuAction('WalkthroughLayoutMenuAction').getChildActionsOrStubs();
                 var picked = null;
                 for (var i = 0; i < children.length; i++) if (children[i].getTemplatePresentation().getText() == $escaped) picked = children[i];
                 if (picked == null) throw 'no Walkthrough Layout entry ' + $escaped;
                 var event = com.intellij.openapi.actionSystem.AnActionEvent.createEvent(
-                    picked, com.intellij.ide.DataManager.getInstance().getDataContext(button),
-                    picked.getTemplatePresentation().clone(), 'MarginalisSandbox',
+                    picked, context, picked.getTemplatePresentation().clone(), 'MarginalisSandbox',
                     com.intellij.openapi.actionSystem.ActionUiKind.NONE, null);
                 picked.setSelected(event, $selected);
                 String(true)
