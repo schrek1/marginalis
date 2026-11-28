@@ -107,7 +107,7 @@ class FileThreadsInTabRowTest : SandboxScenario("file_threads_in_tab_row") {
         check(
             "at the first open thread Previous is disabled: the resolved step above does not count",
             atFirstOpenThread.map { it.enabled } == listOf(false, true, true),
-            atFirstOpenThread,
+            "caret on line ${SandboxUi.caretLine(TARGET)} (0-based), arrows $atFirstOpenThread",
         )
         stepAndExpect(forward = true, reviewStep, line = 5)
     }
