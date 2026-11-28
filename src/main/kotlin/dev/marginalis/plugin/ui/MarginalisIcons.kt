@@ -44,6 +44,10 @@ object MarginalisIcons {
     private val markWithStripe = ConcurrentHashMap<Pair<Icon, Color>, Icon>()
 
     val Brand = load("marginalisToolWindow")
+
+    // The platform's recent-files history keeps a file's icon after an unload; an icon built from a URL names no class
+    // loader, while one loaded by path pins ours.
+    val MarginTab: Icon = IconLoader.findIcon(checkNotNull(MarginalisIcons::class.java.getResource("/icons/marginalisToolWindow.svg")))!!
     private val toolWindowBadged = mapOf(
         StripeBadge.BLOCKER to BadgeIconSupplier(Brand).getErrorIcon(true),
         StripeBadge.AWAITING_YOU to badged(Brand, turnBadges.getValue(Turn.USER_OWES)),

@@ -61,7 +61,7 @@ class TheTabItselfTest : MarginTabTestCase() {
     }
 
     fun testTheTabCarriesTheMarginalisIcon() {
-        assertSame(MarginalisIcons.Brand, tab.tabIcon())
+        assertSame(MarginalisIcons.MarginTab, tab.tabIcon())
     }
 
     fun testOpeningTheMarginShowsOnlyTheMarginEditor() {
@@ -103,6 +103,6 @@ class TheTabItselfTest : MarginTabTestCase() {
         val file = tab.openFileInFront(sample())
 
         assertEquals("Sample.kt", EditorTabPresentationUtil.getEditorTabTitle(project, file))
-        assertNotSame(MarginalisIcons.Brand, IconUtil.getIcon(file, 0, project))
+        assertNotSame(MarginalisIcons.MarginTab, IconUtil.getIcon(file, 0, project))
     }
 }
