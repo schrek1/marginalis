@@ -31,19 +31,23 @@ object MarginFile {
     private fun newTab() = LightVirtualFile("Margin").apply {
         isWritable = false
         putUserData(MARGIN_TAB, true)
-        forgetCreationTrace()
-    }
-
-    // Since 2026.x a light file keeps the stack it was created on, and that stack names our classes. The key is found by
-    // its name, as the floor has neither the key nor a setter; should the name change, only the leak comes back.
-    @Suppress("UNCHECKED_CAST")
-    private fun LightVirtualFile.forgetCreationTrace() {
-        (Key.findKeyByName("CREATION_TRACE") as Key<Any>?)?.let { putUserData(it, "the Marginalis Margin tab") }
+        forgetStackTraces()
     }
 
     private fun retire(tab: LightVirtualFile) {
         tab.putUserData(MARGIN_TAB, null)
         tab.isValid = false
+        tab.forgetStackTraces()
+    }
+
+    // The platform notes the stack that created or invalidated a light file in its user data (since 2026.x), and such a
+    // stack names our classes. The keys are not unique by name, so every key is checked for a Throwable.
+    private fun LightVirtualFile.forgetStackTraces() {
+        var index = 0
+        while (true) {
+            val key = Key.getKeyByIndex<Any>(index++) ?: return
+            if (getUserData(key) is Throwable) putUserData(key, null)
+        }
     }
 
     class ProjectClosed : ProjectCloseListener {

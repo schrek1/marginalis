@@ -3,6 +3,7 @@ package dev.marginalis.plugin
 import com.intellij.icons.AllIcons
 import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.project.guessProjectDir
+import com.intellij.openapi.util.Key
 import com.intellij.openapi.vfs.VirtualFile
 import dev.marginalis.plugin.testing.PluginUnload
 import dev.marginalis.plugin.ui.TurnSignalIconPatcher
@@ -58,6 +59,17 @@ class UnloadingThePluginTest : MarginTabTestCase() {
             assertEquals(emptyList<VirtualFile>(), there.marginTabs())
             assertTrue(files.none { it.isValid })
         }
+    }
+
+    fun testUpdatingThePluginClearsAStackTheIdeNotedOnTheTabFile() {
+        val stackNotedByTheIde = Key.create<Throwable>("test.stackNotedByTheIde")
+        val tabFile = tab.file
+        tabFile.putUserData(stackNotedByTheIde, Throwable())
+
+        val failure = tab.unloadPluginForUpdate()
+
+        assertNull(failure)
+        assertNull(tabFile.getUserData(stackNotedByTheIde))
     }
 
     fun testUpdatingThePluginWithTheTabInOnlyOneHalfOfASplitTakesItOutOfTheIde() {
