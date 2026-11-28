@@ -50,6 +50,8 @@ function performLater(action, event) {
         new java.lang.Runnable({ run: function () {
             var outcome = 'ok';
             try { action.actionPerformed(event); } catch (error) { outcome = 'failed: ' + error; }
+            // A user's click or key press ticks the activity counter that tells toolbars to refresh; calling the action directly does not.
+            com.intellij.ide.ActivityTracker.getInstance().inc();
             java.lang.System.getProperties().put('marginalis.sandbox.action.' + token, outcome);
         } }));
     return token;
