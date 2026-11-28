@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 /**
  * The editor tab row's Marginalis button (MARG-283): shown only for a file with threads, it lists every thread of the
  * file across walkthroughs, loose comments and resolved steps, and choosing a row opens that thread at its line. Its
- * Previous / Next arrows, in one pill with it, step from the caret through the file's open threads by line, with no wrap.
+ * Previous / Next arrows, on either side of it in one pill, step from the caret through the file's open threads by line, with no wrap.
  */
 class FileThreadsInTabRowTest : SandboxScenario("file_threads_in_tab_row") {
 
@@ -87,26 +87,26 @@ class FileThreadsInTabRowTest : SandboxScenario("file_threads_in_tab_row") {
             buttons.size == 3 && !buttons[2].enabled
         }
         check(
-            "the arrows sit right after the list button, all three in one pill",
-            atLastThread.map { it.action } == listOf("FileThreadsAction", "PreviousFileThreadAction", "NextFileThreadAction")
+            "the arrows sit on either side of the list button, all three in one pill",
+            atLastThread.map { it.action } == listOf("PreviousFileThreadAction", "FileThreadsAction", "NextFileThreadAction")
                 && atLastThread.map { it.toolbar }.distinct().size == 1
                 && atLastThread.all { it.holder == "FileThreadsPill" },
             atLastThread,
         )
         check(
             "the arrows' tooltips name Marginalis",
-            atLastThread.drop(1).map { it.text } == listOf("Previous Marginalis thread", "Next Marginalis thread"),
+            listOf(atLastThread.first(), atLastThread.last()).map { it.text } == listOf("Previous Marginalis thread", "Next Marginalis thread"),
             atLastThread.map { it.text },
         )
         check("at the last open thread only Previous is enabled", atLastThread.map { it.enabled } == listOf(true, true, false), atLastThread)
 
         stepAndExpect(forward = false, reviewStep, line = 5)
         stepAndExpect(forward = false, looseComment, line = 4)
-        val atFirstOpenThread = readUntil("Previous disabled", read = { SandboxUi.tabRowButtons() }) { it.getOrNull(1)?.enabled == false }
+        val atFirstOpenThread = readUntil("Previous disabled", read = { SandboxUi.tabRowButtons() }) { it.firstOrNull()?.enabled == false }
         SandboxUi.screenshotFrame(shots.resolve("3-first-open-thread.png"))
         check(
             "at the first open thread Previous is disabled: the resolved step above does not count",
-            atFirstOpenThread.map { it.enabled } == listOf(true, false, true),
+            atFirstOpenThread.map { it.enabled } == listOf(false, true, true),
             atFirstOpenThread,
         )
         stepAndExpect(forward = true, reviewStep, line = 5)
