@@ -4,6 +4,7 @@ import com.intellij.ide.plugins.DynamicPluginListener
 import com.intellij.ide.plugins.IdeaPluginDescriptor
 import com.intellij.openapi.editor.impl.DocumentMarkupModel
 import com.intellij.openapi.project.ProjectManager
+import com.intellij.openapi.util.IconLoader
 import dev.marginalis.plugin.actions.FileThreadsTabRowAction
 import dev.marginalis.plugin.store.MarginalisPersistence
 import dev.marginalis.plugin.store.MarginalisStore
@@ -43,5 +44,8 @@ class MarginalisUnloadListener : DynamicPluginListener {
         ProjectTab.closeEverywhere()
         ReviewDiffMarkers.disposeAll()
         ThreadInlayManager.disposeAll()
+        // The platform's unload detaches our icons from the icon cache, but not from the disabled-icon cache, which keys
+        // them strongly (a greyed-out toolbar button or label puts them there).
+        IconLoader.clearCache()
     }
 }

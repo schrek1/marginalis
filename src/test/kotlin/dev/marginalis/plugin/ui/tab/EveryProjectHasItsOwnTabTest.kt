@@ -30,10 +30,9 @@ class EveryProjectHasItsOwnTabTest : MarginTabTestCase() {
         }
     }
 
-    fun testEachProjectsTabHasItsOwnAddress() {
-        withTwin { second, there ->
-            assertEquals("marginalis://margin/${project.locationHash}", tab.file.url)
-            assertEquals("marginalis://margin/${second.project.locationHash}", there.file.url)
+    fun testEachProjectHasItsOwnTabFile() {
+        withTwin { _, there ->
+            assertNotSame(tab.file, there.file)
         }
     }
 

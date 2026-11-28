@@ -99,7 +99,7 @@ class TabOpensWithoutStallTest : SandboxScenario("tab_opens_without_stall") {
             java.lang.System.setProperty('$HOLD_KEY', 'holding');
             var provider = new com.intellij.openapi.fileEditor.FileEditorProvider({
                 accept: function (p, file) {
-                    if (String(file.getUrl()).indexOf('marginalis://margin/') != 0) return false;
+                    if (!(file instanceof com.intellij.testFramework.LightVirtualFile && String(file.getName()) == 'Margin')) return false;
                     var until = java.lang.System.currentTimeMillis() + $HOLD_SECONDS * 1000;
                     while (java.lang.System.getProperty('$HOLD_KEY') == 'holding' && java.lang.System.currentTimeMillis() < until) {
                         java.lang.Thread.sleep(50);

@@ -11,13 +11,13 @@ import com.intellij.openapi.vfs.VirtualFile
 // isn't shows the "not available while indexing" placeholder instead.
 class MarginEditorProvider : FileEditorProvider, DumbAware {
 
-    override fun accept(project: Project, file: VirtualFile): Boolean = file is MarginFile
+    override fun accept(project: Project, file: VirtualFile): Boolean = MarginFile.isMargin(file)
 
     // Under the default read action, a stalled write elsewhere makes the platform blame this provider.
     override fun acceptRequiresReadAction(): Boolean = false
 
     override fun createEditor(project: Project, file: VirtualFile): FileEditor =
-        MarginEditor(project, MarginFile.adopt(project, file as MarginFile))
+        MarginEditor(project, file)
 
     override fun getEditorTypeId(): String = "marginalis-project-tab"
 

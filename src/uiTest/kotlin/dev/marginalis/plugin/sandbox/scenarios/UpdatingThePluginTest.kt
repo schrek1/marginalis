@@ -12,7 +12,6 @@ import dev.marginalis.plugin.sandbox.safe
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import java.time.Duration
 
 /**
@@ -99,10 +98,8 @@ class UpdatingThePluginTest : SandboxScenario("updating_the_plugin") {
         check("the user's reply after the update reaches the agent", messages[line] == 4, messages)
     }
 
-    // FixMe: Known issue - #240 the tool window's tree and an icon cache keep the old version's class loader after an update
     @Test
     @Order(4)
-    @EnabledIfEnvironmentVariable(named = "MARGINALIS_SANDBOX_KNOWN_GAPS", matches = "true", disabledReason = "a known gap, not in the default run")
     fun theOldVersionLeavesNothingInMemory() = case("the_old_version_leaves_nothing_in_memory") {
         val released = readUntil("the old version's class loader is collected", timeout = Duration.ofSeconds(60), read = { SandboxUi.pluginLoaderReleased() }) { it }
 

@@ -190,7 +190,7 @@ class EditorOpeningTest : SandboxScenario("editor_opening") {
         const val MARGIN_TAB_COUNT = """
             var open = com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project).getOpenFiles();
             var count = 0;
-            for (var i = 0; i < open.length; i++) if (String(open[i].getUrl()).indexOf('marginalis://margin/') == 0) count++;
+            for (var i = 0; i < open.length; i++) if (open[i] instanceof com.intellij.testFramework.LightVirtualFile && String(open[i].getName()) == 'Margin') count++;
             String(count)
         """
     }

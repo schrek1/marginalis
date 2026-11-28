@@ -7,8 +7,6 @@ import dev.marginalis.plugin.settings.MarginalisSettings
 
 class WhenTheTabShowsTest : MarginTabTestCase() {
 
-    private val ownAddress: String get() = "marginalis://margin/${project.locationHash}"
-
     private fun showTheTabWithSomethingInIt() {
         MarginalisSettings.getInstance().marginTabShows = MarginTabShows.WITH_SOMETHING_IN_IT
     }
@@ -23,10 +21,9 @@ class WhenTheTabShowsTest : MarginTabTestCase() {
     }
 
     private fun restart(pinned: Boolean = false) {
-        tab.close()
-        tab.unloadPluginForUpdate()
-        tab.restore(ownAddress, pinned)
-        tab.openOnStartup()
+        tab.open()
+        if (pinned) tab.pin()
+        tab.restartTheIde()
     }
 
     fun testTheTabShowsWithSomethingInItByDefault() {

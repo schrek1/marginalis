@@ -89,6 +89,7 @@ import javax.swing.JTree
 import javax.swing.event.TreeExpansionEvent
 import javax.swing.event.TreeExpansionListener
 import javax.swing.tree.DefaultMutableTreeNode
+import javax.swing.tree.DefaultTreeCellRenderer
 import javax.swing.tree.DefaultTreeModel
 import javax.swing.tree.TreeCellRenderer
 import javax.swing.tree.TreePath
@@ -496,7 +497,21 @@ internal class MarginalisToolWindowPanel(private val project: Project) :
         rebuild()
     }
 
-    override fun dispose() = Unit
+    /**
+     * Empties the tree of everything ours: the AWT input method keeps the last focused component after the tool window
+     * is gone, so a tree still holding our renderer, nodes or listeners would keep the plugin's class loader after an
+     * unload.
+     */
+    override fun dispose() {
+        val ours = javaClass.classLoader
+        tree.mouseListeners.filter { it.javaClass.classLoader == ours }.forEach(tree::removeMouseListener)
+        tree.treeExpansionListeners.filter { it.javaClass.classLoader == ours }.forEach(tree::removeTreeExpansionListener)
+        tree.cellRenderer = DefaultTreeCellRenderer()
+        tree.model = DefaultTreeModel(DefaultMutableTreeNode())
+        // A fresh UI drops the renderer pane that still holds the last painted row's components.
+        tree.updateUI()
+        tree.parent?.remove(tree)
+    }
 
     /** Powers F4 / Jump to Source. */
     override fun uiDataSnapshot(sink: DataSink) {

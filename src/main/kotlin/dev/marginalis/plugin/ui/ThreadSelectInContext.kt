@@ -17,7 +17,7 @@ class ThreadSelectInContext(private val project: Project, val thread: CommentThr
 
     override fun getVirtualFile(): VirtualFile = file
 
-    override fun getSelectorInFile(): Any? = file.takeIf { it !is MarginFile }?.let { PsiManager.getInstance(project).findFile(it) }
+    override fun getSelectorInFile(): Any? = file.takeUnless(MarginFile::isMargin)?.let { PsiManager.getInstance(project).findFile(it) }
 
     override fun getFileEditorProvider(): FileEditorProvider? = null
 }

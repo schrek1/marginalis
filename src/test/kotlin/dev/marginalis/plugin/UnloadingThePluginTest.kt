@@ -3,9 +3,10 @@ package dev.marginalis.plugin
 import com.intellij.icons.AllIcons
 import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.project.guessProjectDir
-import com.intellij.openapi.vfs.VirtualFileManager
+import com.intellij.openapi.vfs.VirtualFile
 import dev.marginalis.plugin.testing.PluginUnload
 import dev.marginalis.plugin.ui.TurnSignalIconPatcher
+import dev.marginalis.plugin.ui.tab.MarginFile
 import dev.marginalis.plugin.ui.tab.MarginTabTestCase
 
 class UnloadingThePluginTest : MarginTabTestCase() {
@@ -29,17 +30,15 @@ class UnloadingThePluginTest : MarginTabTestCase() {
         assertEquals(1, user.panels().size)
         assertNotSame(base, badge())
         var badgeWhileUnloading: Any? = null
-        var tabAddressWhileUnloading: Any? = Unit
-        val address = tab.file.url
+        val tabFile = tab.file
 
         val failure = tab.unloadPluginForUpdate {
             badgeWhileUnloading = badge()
-            tabAddressWhileUnloading = VirtualFileManager.getInstance().findFileByUrl(address)
         }
 
         assertNull(failure)
         assertSame(base, badgeWhileUnloading)
-        assertNull(tabAddressWhileUnloading)
+        assertFalse(MarginFile.isMargin(tabFile))
         assertFalse(tab.isOpen)
         assertEquals(emptyList<Any>(), user.gutterIconsOnLine(SAMPLE, 5))
         assertEquals(emptyList<Any>(), user.gutterIconsOnLine(SAMPLE, 1))
@@ -50,17 +49,13 @@ class UnloadingThePluginTest : MarginTabTestCase() {
         showTheTabWhenAProjectOpens()
         withTwin { _, there ->
             val files = listOf(tab.file, there.file)
-            var foundWhileUnloading: List<Any?> = emptyList()
 
-            val failure = tab.unloadPluginForUpdate {
-                foundWhileUnloading = files.map { VirtualFileManager.getInstance().findFileByUrl(it.url) }
-            }
+            val failure = tab.unloadPluginForUpdate()
             there.settle()
 
             assertNull(failure)
-            assertEquals(listOf(null, null), foundWhileUnloading)
-            assertEquals(emptyList<String>(), tab.marginAddresses())
-            assertEquals(emptyList<String>(), there.marginAddresses())
+            assertEquals(emptyList<VirtualFile>(), tab.marginTabs())
+            assertEquals(emptyList<VirtualFile>(), there.marginTabs())
             assertTrue(files.none { it.isValid })
         }
     }

@@ -22,7 +22,7 @@ class MarginFileEditors {
         val disposable = Disposer.newDisposable("Margin file editors")
         EditorFactory.getInstance().addEditorFactoryListener(object : EditorFactoryListener {
             override fun editorCreated(event: EditorFactoryEvent) {
-                if (FileDocumentManager.getInstance().getFile(event.editor.document) is MarginFile) {
+                if (FileDocumentManager.getInstance().getFile(event.editor.document).let(MarginFile::isMargin)) {
                     openedAt += Throwable("${event.editor} was opened here")
                 }
             }

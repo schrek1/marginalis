@@ -5,7 +5,6 @@ import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.extensions.PluginId
 import dev.marginalis.plugin.MarginalisUnloadListener
 import dev.marginalis.plugin.ui.TurnSignalIconPatcher
-import dev.marginalis.plugin.ui.tab.MarginFile
 
 object PluginUnload {
 
@@ -15,6 +14,5 @@ object PluginUnload {
         runCatching { MarginalisUnloadListener().beforePluginUnload(of, true) }.exceptionOrNull().also { whileUnloaded() }
     } finally {
         TurnSignalIconPatcher.reinstate()
-        MarginFile.reinstate()
     }
 }

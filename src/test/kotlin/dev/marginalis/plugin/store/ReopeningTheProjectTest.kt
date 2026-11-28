@@ -54,7 +54,7 @@ class ReopeningTheProjectTest : SavedProjectTestCase() {
             FileEditorManagerListener.FILE_EDITOR_MANAGER,
             object : FileEditorManagerListener {
                 override fun fileClosed(source: FileEditorManager, file: VirtualFile) {
-                    if (file is MarginFile) seen += "tab closed"
+                    if (MarginFile.isMargin(file)) seen += "tab closed"
                 }
             },
         )

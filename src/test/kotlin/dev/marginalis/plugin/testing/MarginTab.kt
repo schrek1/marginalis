@@ -22,7 +22,6 @@ import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.registry.Registry
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.openapi.wm.impl.IdeGlassPaneImpl
 import com.intellij.platform.util.coroutines.childScope
 import com.intellij.testFramework.PlatformTestUtil
@@ -132,20 +131,18 @@ class MarginTab(private val project: Project, private val disposable: Disposable
         settle()
     }
 
-    fun restore(address: String, pinned: Boolean = false): VirtualFile {
-        val restored = VirtualFileManager.getInstance().findFileByUrl(address)!!
-        editors.openFile(restored, false, true)
-        if (pinned) editors.windows.single().setFilePinned(restored, true)
+    fun openInASplit(pinned: Boolean = false): VirtualFile {
+        val half = editors.windows.single().split(SwingConstants.VERTICAL, true, file, false)!!
+        if (pinned) half.setFilePinned(file, true)
         settle()
-        return restored
+        return file
     }
 
-    fun restoreInASplit(address: String, pinned: Boolean = false): VirtualFile {
-        val restored = VirtualFileManager.getInstance().findFileByUrl(address)!!
-        val half = editors.windows.single().split(SwingConstants.VERTICAL, true, restored, false)!!
-        if (pinned) half.setFilePinned(restored, true)
-        settle()
-        return restored
+    /** The IDE closes with the tab as it is now and starts again; the platform restores no Margin tab by itself. */
+    fun restartTheIde() {
+        ProjectTab.closeIfEmptyWhenTheProjectCloses(project)
+        editors.openFiles.filter(MarginFile::isMargin).forEach(editors::closeFile)
+        openOnStartup()
     }
 
     fun splitOffWithout(path: String) {
@@ -154,31 +151,14 @@ class MarginTab(private val project: Project, private val disposable: Disposable
         settle()
     }
 
-    fun focusTheHalfShowing(shown: VirtualFile) {
-        editors.windows.single { half -> half.fileList.any { it === shown } }.setAsCurrentWindow(true)
-        settle()
-    }
+    fun marginTabsInEachHalf(): List<Int> = editors.windows.map { half -> half.fileList.count(MarginFile::isMargin) }
 
-    fun marginTabsInEachHalf(): List<Int> = editors.windows.map { half -> half.fileList.count { it is MarginFile } }
-
-    fun selectTheTabInEachHalf() {
-        editors.windows.forEach { half -> half.setSelectedComposite(half.fileList.single { it is MarginFile }, true) }
-        settle()
-    }
-
-    fun recentMarginAddresses(): List<String> =
-        EditorHistoryManager.getInstance(project).fileList.map { it.url }.filter { it.startsWith("marginalis:") }
-
-    fun marginAddresses(): List<String> = editors.openFiles.map { it.url }.filter { it.startsWith("marginalis:") }
+    fun marginTabs(): List<VirtualFile> = editors.openFiles.filter(MarginFile::isMargin)
 
     fun reloadPlugin(whileUnloaded: () -> Unit = {}) {
         ProjectTab.closeEverywhere()
-        try {
-            settle()
-            whileUnloaded()
-        } finally {
-            MarginFile.reinstate()
-        }
+        settle()
+        whileUnloaded()
         openOnStartup()
     }
 
