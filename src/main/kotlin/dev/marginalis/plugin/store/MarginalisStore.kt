@@ -15,6 +15,7 @@ import dev.marginalis.core.HandBack
 import dev.marginalis.core.LiveAgent
 import dev.marginalis.core.LiveSwitches
 import dev.marginalis.core.LiveThread
+import dev.marginalis.core.ThreadFolding
 import dev.marginalis.core.ThreadStatus
 import dev.marginalis.core.ThreadStore
 import dev.marginalis.core.ThreadsCodec
@@ -146,6 +147,10 @@ class MarginalisStore(private val project: Project) : Disposable {
     val drafts = ConcurrentHashMap<String, Draft>()
 
     data class Draft(val text: String, val to: Addressee?)
+
+    // Not persisted either: what you opened, folded or revealed in a thread, kept so a reopened
+    // panel (a walkthrough step you return to) shows it as you left it, for this IDE session.
+    val foldViews = ConcurrentHashMap<String, ThreadFolding.View>()
 
     private val markers = ConcurrentHashMap<String, RangeHighlighter>()
 
