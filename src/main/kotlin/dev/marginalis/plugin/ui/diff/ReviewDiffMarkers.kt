@@ -34,7 +34,8 @@ import java.util.WeakHashMap
 
 /**
  * Tags every diff editor about a project file with the threads it shows, and paints gutter icons where the
- * diff holds a revision's copy of the text, which the markers on the file's own document never reach.
+ * diff editor has a document of its own (a revision's copy, or any Unified view), which the markers on the file's own
+ * document never reach.
  *
  * A diff builds a new viewer for a file it shows again, and a review does so on every refresh of its data; the new
  * viewer keeps the caret and scroll but not our panels, so the threads open in the file's last viewer open again in it.
@@ -111,6 +112,7 @@ class ReviewDiffMarkers : DiffExtension() {
         private val marked = mutableListOf<EditorEx>()
         private var observer: AutoCloseable? = null
         private var liveWatch: Disposable? = null
+        private var iconLineOf: (CommentThread) -> Int? = { null }
         private var released = false
 
         fun install() {
@@ -119,14 +121,8 @@ class ReviewDiffMarkers : DiffExtension() {
             val editor = sides.editor
             when {
                 editor == null -> Unit
-                !showsTheLocalFile() -> {
-                    observer = store.threads.observe { thread -> if (thread.file == path) repaint.request() }
-                    liveWatch = Disposer.newDisposable("Marginalis review diff live badges").also {
-                        store.onLiveChange(it) { repaint.request() }
-                    }
-                    mark(editor, ShownThreads.at(path, ::editorLineOf))
-                }
-                !showsAProjectFile(editor) -> mark(editor, ShownThreads.at(path, ::localEditorLineOf))
+                !showsTheLocalFile() -> paintIcons(editor, ::editorLineOf)
+                !showsAProjectFile(editor) -> paintIcons(editor, ::localEditorLineOf)
             }
             sides.baseEditor?.takeIf { !showsAProjectFile(it) }?.let { mark(it, ShownThreads.none(path)) }
         }
@@ -146,6 +142,15 @@ class ReviewDiffMarkers : DiffExtension() {
             clear()
             marked.forEach { it.putUserData(ThreadInlayManager.SHOWN_THREADS, null) }
             marked.clear()
+        }
+
+        private fun paintIcons(editor: EditorEx, lineOf: (CommentThread) -> Int?) {
+            iconLineOf = lineOf
+            observer = store.threads.observe { thread -> if (thread.file == path) repaint.request() }
+            liveWatch = Disposer.newDisposable("Marginalis review diff live badges").also {
+                store.onLiveChange(it) { repaint.request() }
+            }
+            mark(editor, ShownThreads.at(path, lineOf))
         }
 
         private fun mark(editor: EditorEx, shown: ShownThreads) {
@@ -196,7 +201,7 @@ class ReviewDiffMarkers : DiffExtension() {
             clear()
             store.threads.all()
                 .filter { it.file == path && it.status !is ThreadStatus.Resolved }
-                .mapNotNull { thread -> editorLineOf(thread)?.let { line -> line to thread } }
+                .mapNotNull { thread -> iconLineOf(thread)?.let { line -> line to thread } }
                 .groupBy({ it.first }, { it.second })
                 .forEach { (line, threads) ->
                     val highlighter = editor.markupModel.addLineHighlighter(line, HighlighterLayer.LAST, null)
