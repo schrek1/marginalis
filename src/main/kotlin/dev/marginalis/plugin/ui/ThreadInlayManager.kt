@@ -50,6 +50,16 @@ object ThreadInlayManager {
     fun openThreadIds(editor: Editor): List<String> =
         editor.getUserData(OPEN_INLAYS)?.filterValues { (inlay, _) -> inlay.isValid }?.keys?.toList().orEmpty()
 
+    fun isOpenInAnyEditor(project: Project, thread: CommentThread): Boolean =
+        editorsOf(project).any { thread.id in openThreadIds(it) }
+
+    fun closeInEveryEditor(project: Project, threads: List<CommentThread>) {
+        for (editor in editorsOf(project)) threads.forEach { close(editor, it.id) }
+    }
+
+    private fun editorsOf(project: Project): List<Editor> =
+        EditorFactory.getInstance().allEditors.filter { it.project == project }
+
     fun openDraft(project: Project, editor: Editor, thread: CommentThread) {
         openPanel(project, editor, thread) {
             val store = MarginalisStore.getInstance(project)

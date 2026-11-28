@@ -57,6 +57,10 @@ History before 0.1.19 lives in git tags.
 - A diff of your local changes in Unified view shows the thread icons
   in its gutter, as the side-by-side view does, and clicking one opens
   the thread there.
+- Tidy the editor after a walkthrough in one go. Select several threads in
+  the Margin tool window, right-click and choose Minimize: their panels
+  close in every editor and only the gutter icons stay. The item is greyed
+  out when none of the selected threads is open.
 
 ## [0.2.11] - 2026-11-14
 

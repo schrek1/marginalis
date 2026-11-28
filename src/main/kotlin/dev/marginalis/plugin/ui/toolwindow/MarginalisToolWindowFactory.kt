@@ -73,6 +73,7 @@ import dev.marginalis.plugin.ui.ProjectLiveAction
 import dev.marginalis.plugin.ui.RELAYED_STAYS_DELETED
 import dev.marginalis.plugin.ui.StopAgentsGroup
 import dev.marginalis.plugin.ui.SubmitRoundAction
+import dev.marginalis.plugin.ui.ThreadInlayManager
 import dev.marginalis.plugin.ui.WalkthroughNavigator
 import dev.marginalis.plugin.ui.tab.ProjectTab
 import java.awt.BorderLayout
@@ -646,8 +647,17 @@ internal class MarginalisToolWindowPanel(private val project: Project) :
     private fun severalThreadsMenu(threads: List<CommentThread>): JPopupMenu {
         val menu = JPopupMenu()
         markReadOrUnreadItem(threads)?.let(menu::add)
+        menu.add(minimizeItem(threads))
         addResolveAndDeleteAll(menu, threads)
         return menu
+    }
+
+    private fun minimizeItem(threads: List<CommentThread>): JMenuItem {
+        val shown = threads.filter { ThreadInlayManager.isOpenInAnyEditor(project, it) }
+        return JMenuItem(if (shown.isEmpty()) "Minimize Panels" else "Minimize ${shown.size} Open Panel(s)").apply {
+            isEnabled = shown.isNotEmpty()
+            addActionListener { ThreadInlayManager.closeInEveryEditor(project, shown) }
+        }
     }
 
     private fun addResolveAndDeleteAll(menu: JPopupMenu, threads: List<CommentThread>) {
