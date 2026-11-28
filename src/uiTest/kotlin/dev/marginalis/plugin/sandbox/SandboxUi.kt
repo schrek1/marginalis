@@ -1388,8 +1388,11 @@ function fileThreadsList() {
         awaitActionRan("file threads", token)
     }
 
-    /** One Marginalis button of the editor tab row: its action's simple class name, whether it is enabled, its toolbar. */
-    data class TabRowButton(val action: String, val enabled: Boolean, val toolbar: Int)
+    /**
+     * One Marginalis button of the editor tab row: its action's simple class name, whether it is enabled, its toolbar,
+     * the class that holds that toolbar, and its tooltip text.
+     */
+    data class TabRowButton(val action: String, val enabled: Boolean, val toolbar: Int, val holder: String, val text: String)
 
     /** The tab row's Marginalis buttons (the thread list and its arrows) from left to right. */
     fun tabRowButtons(): List<TabRowButton> =
@@ -1403,14 +1406,24 @@ function fileThreadsList() {
                     var toolbar = button.getParent();
                     while (toolbar != null && !(toolbar instanceof com.intellij.openapi.actionSystem.ActionToolbar)) toolbar = toolbar.getParent();
                     buttons.push({ action: String(button.getAction().getClass().getSimpleName()), x: button.getLocationOnScreen().x,
-                        enabled: button.getPresentation().isEnabled(), toolbar: java.lang.System.identityHashCode(toolbar) });
+                        enabled: button.getPresentation().isEnabled(), toolbar: java.lang.System.identityHashCode(toolbar),
+                        holder: String(toolbar.getComponent().getParent().getClass().getSimpleName()),
+                        text: String(button.getPresentation().getText()) });
                 });
                 buttons.sort(function (a, b) { return a.x - b.x; });
                 String(JSON.stringify(buttons))
                 """,
             ),
         ).asJsonArray.map { it.asJsonObject }
-            .map { TabRowButton(it.get("action").asString, it.get("enabled").asBoolean, it.get("toolbar").asInt) }
+            .map {
+                TabRowButton(
+                    it.get("action").asString,
+                    it.get("enabled").asBoolean,
+                    it.get("toolbar").asInt,
+                    it.get("holder").asString,
+                    it.get("text").asString,
+                )
+            }
 
     /** Clicks the tab row's Next (or Previous) Margin Thread arrow with the toolbar's own data context. */
     fun clickFileThreadStep(forward: Boolean) {
