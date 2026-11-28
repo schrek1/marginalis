@@ -7,7 +7,6 @@ import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.util.TextRange
-import dev.marginalis.core.AnchorPolicy
 import dev.marginalis.core.CommentThread
 import dev.marginalis.core.Segment
 import dev.marginalis.core.ThreadStatus
@@ -67,27 +66,10 @@ class AddCommentAction : AnAction() {
     }
 
     companion object {
-        // Segments are line-scoped (re-found via their line), so a multi-line
-        // selection clamps to its first line rather than degrading to a
-        // whole-line thread.
         fun captureSegment(editor: Editor): Segment? {
             val selection = editor.selectionModel
             if (!selection.hasSelection()) return null
-            val document = editor.document
-            val start = selection.selectionStart
-            val line = document.getLineNumber(start)
-            val end = minOf(selection.selectionEnd, document.getLineEndOffset(line))
-            val exact = document.getText(TextRange(start, end))
-            if (exact.isBlank()) return null
-            val lineStart = document.getLineStartOffset(line)
-            val lineEnd = document.getLineEndOffset(line)
-            val prefixFrom = maxOf(lineStart, start - AnchorPolicy.SEGMENT_CONTEXT)
-            val suffixTo = minOf(lineEnd, end + AnchorPolicy.SEGMENT_CONTEXT)
-            return Segment(
-                exact = exact,
-                prefix = document.getText(TextRange(prefixFrom, start)),
-                suffix = document.getText(TextRange(end, suffixTo)),
-            )
+            return Segment.capture(editor.document.charsSequence, selection.selectionStart, selection.selectionEnd)
         }
     }
 }

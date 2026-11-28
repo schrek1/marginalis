@@ -131,6 +131,13 @@ class ThreadsCodecTest {
     }
 
     @Test
+    fun `multi-line selection survives the trip`() {
+        val block = Segment("if n < 2:", prefix = "    ", selection = "if n < 2:\n        return n")
+        val decoded = ThreadsCodec.decode(ThreadsCodec.encode(listOf(CommentThread("a.py", 1, "    if n < 2:", segment = block))))
+        assertEquals(block, decoded[0].segment)
+    }
+
+    @Test
     fun `severity survives the trip and its absence stays absent`() {
         val blocker = CommentThread("a.py", 1, "x", severity = Severity.BLOCKER)
         val nit = CommentThread("b.py", 2, "y", severity = Severity.NIT)

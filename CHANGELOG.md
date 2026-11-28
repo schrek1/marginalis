@@ -9,6 +9,7 @@ History before 0.1.19 lives in git tags.
 
 ### Added
 
+- A comment on a selection over several lines now covers the whole block: the agent reads every selected line, and a bar in the gutter marks the lines the thread is about.
 - Navigate › Select In › Marginalis finds the thread on the caret's line
   in the tool window, from a file or a review diff, and the file when the
   line has none. A balloon says why when nothing can be selected, or when
