@@ -70,7 +70,7 @@ class MarkThreadUnreadTest : SandboxScenario("mark_thread_unread") {
         val menu = ToolWindowUi.contextMenuOf(id("B"))
         check(
             "menu: two selected threads get one entry for both",
-            menu == listOf("Mark as Unread", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"),
+            menu == listOf("Mark as Unread", "Minimize Panels", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"),
             menu,
         )
         ToolWindowUi.selectThreads(id("A"), id("B"))

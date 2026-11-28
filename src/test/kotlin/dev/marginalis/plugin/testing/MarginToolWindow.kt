@@ -488,6 +488,9 @@ class MarginToolWindow(private val project: Project, private val disposable: Dis
         return asked
     }
 
+    fun isContextMenuItemEnabled(text: String, item: String): Boolean =
+        items(showContextMenu(text, null) ?: error("no context menu on '$text'")).single { it.text == item }.isEnabled
+
     private fun items(menu: JPopupMenu): List<JMenuItem> = menu.components.filterIsInstance<JMenuItem>()
 
     private fun showContextMenu(text: String, under: String?): JPopupMenu? {
