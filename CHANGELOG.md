@@ -31,6 +31,18 @@ History before 0.1.19 lives in git tags.
   on for every project that hasn't chosen yet, new projects and
   worktrees included. A project that flips the toggle keeps its own
   choice.
+- See everything in a file at once. A file with margin threads gets a
+  Marginalis button in its editor tab row, with the file's thread count
+  next to the icon; click it for every thread of the file in one list, from all walkthroughs, loose comments and
+  resolved ones, by line with the resolved ones greyed out at the end.
+  Type to filter, pick one to jump to it. The same list is in the
+  editor's right-click menu and in Find Action.
+- Walk a file's open threads without leaving the editor. Previous and
+  Next arrows, on either side of the Marginalis button in one rounded group so
+  they never blend in with the IDE's own arrows, take you to the open
+  thread above or below the caret, in line order, and open it. They
+  stop at the first and the last one, and you can give them shortcuts
+  through Find Action.
 
 ## [0.2.11] - 2026-11-14
 
