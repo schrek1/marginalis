@@ -24,7 +24,7 @@ PLUGIN_INPUTS = ["src/main", "core/src/main", "*.gradle.kts", "gradle.properties
                  "scripts/fork_identity.py"]
 STAGE_LABELS = {"in-progress", "waiting-for-dev-testing", "in-dev-testing", "request-demo", "waiting-for-gate-testing",
                 "in-gate-testing", "request-merge", "refine", "needs-decision", "blocked"}
-IN_STABLE = "in-stable"
+MERGED_STABLE = "merged-stable"
 PENDING = "pending"
 
 
@@ -125,15 +125,15 @@ def follow_up(sha: str, outcome: str, version: str, reason: str, run_url: str, d
 def tell_issue(actions: Actions, number: int, in_stable: str) -> None:
     issue = json.loads(gh("issue", "view", str(number), "--repo", REPO, "--json", "state,labels,comments"))
     labels = {label["name"] for label in issue["labels"]}
-    # The comment names the release, so it marks a re-run; `in-stable` from an earlier release must not (a reopened issue).
+    # The comment names the release, so it marks a re-run; `merged-stable` from an earlier release must not (a reopened issue).
     if any(comment["body"].strip() == in_stable for comment in issue["comments"]):
         print(f"issue {number} was already told about this release")
         return
     actions.run(f"comment on issue {number}: {in_stable}", "issue", "comment", str(number), "--repo", REPO, "--body", in_stable)
-    edit = ["issue", "edit", str(number), "--repo", REPO, "--add-label", IN_STABLE]
+    edit = ["issue", "edit", str(number), "--repo", REPO, "--add-label", MERGED_STABLE]
     for stale in sorted(labels & STAGE_LABELS):
         edit += ["--remove-label", stale]
-    actions.run(f"label issue {number}: +{IN_STABLE} -{sorted(labels & STAGE_LABELS)}", *edit)
+    actions.run(f"label issue {number}: +{MERGED_STABLE} -{sorted(labels & STAGE_LABELS)}", *edit)
     if PENDING in labels:
         print(f"issue {number} stays open: {PENDING}")
     elif issue["state"] == "OPEN":
