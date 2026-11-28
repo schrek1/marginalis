@@ -146,14 +146,16 @@ class ReviewDiffTest : HttpContractTestCase() {
         assertEquals(emptyList<Any>(), diff.panels())
     }
 
-    fun testAUnifiedDiffOfLocalChangesGetsNoIconsOfItsOwn() {
+    fun testAUnifiedDiffOfLocalChangesShowsTheIconAndOpensTheThread() {
         sample()
         agent.addOnLine(20, "body" to "Check this")
 
         val diff = diffs.localChanges(SAMPLE, pullRequest, unified = true)
+        val row = diff.iconRows().single()
+        diff.clickIcon(row)
 
-        assertEquals(listOf(20), Gutter.linesShowing(project, document(), "Check this"))
-        assertEquals(emptyList<Int>(), diff.iconRows())
+        assertEquals(lineText(20), diff.textOfRow(row))
+        assertEquals(listOf(row), diff.panelRows())
     }
 
     fun testASideBySideDiffOfLocalChangesGetsNoIconsOfItsOwn() {

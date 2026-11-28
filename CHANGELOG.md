@@ -54,6 +54,9 @@ History before 0.1.19 lives in git tags.
   thread above or below the caret, in line order, and open it. They
   stop at the first and the last one, and you can give them shortcuts
   through Find Action.
+- A diff of your local changes in Unified view shows the thread icons
+  in its gutter, as the side-by-side view does, and clicking one opens
+  the thread there.
 
 ## [0.2.11] - 2026-11-14
 
