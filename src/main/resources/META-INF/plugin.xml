@@ -88,12 +88,17 @@
                 class="dev.marginalis.plugin.actions.NextFileThreadAction"
                 text="Next Margin Thread in File"
                 description="Open the nearest open margin thread below the caret"/>
-        <group id="marginalis.fileThreadsTabRow">
+        <group id="marginalis.fileThreadsPill">
             <reference ref="marginalis.fileThreads"/>
+            <separator/>
             <reference ref="marginalis.previousFileThread"/>
+            <separator/>
             <reference ref="marginalis.nextFileThread"/>
-            <add-to-group group-id="EditorTabsToolbarActions" anchor="first"/>
         </group>
+        <action id="marginalis.fileThreadsTabRow"
+                class="dev.marginalis.plugin.actions.FileThreadsTabRowAction">
+            <add-to-group group-id="EditorTabsToolbarActions" anchor="first"/>
+        </action>
         <action id="marginalis.selectOpenedThread"
                 class="dev.marginalis.plugin.ui.toolwindow.SelectOpenedThreadAction"
                 text="Select Opened Thread"

@@ -29,7 +29,7 @@ class FileThreadsAction : AnAction() {
     override fun update(e: AnActionEvent) {
         val count = threadsOf(e.project, e.getData(CommonDataKeys.VIRTUAL_FILE)).size
         e.presentation.isEnabledAndVisible = count > 0
-        e.presentation.icon = MarginalisIcons.Brand
+        e.presentation.icon = if (e.place == FileThreadsTabRowAction.PLACE) CountIcon(MarginalisIcons.Brand, count) else MarginalisIcons.Brand
         e.presentation.text = if (count == 1) "1 margin thread in this file" else "$count margin threads in this file"
     }
 

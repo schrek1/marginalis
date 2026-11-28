@@ -29,7 +29,10 @@ abstract class FileThreadStepAction(private val forward: Boolean) : AnAction() {
         val file = e.getData(CommonDataKeys.VIRTUAL_FILE)
         e.presentation.isVisible = FileThreadsAction.threadsOf(e.project, file).isNotEmpty()
         e.presentation.isEnabled = e.presentation.isVisible && target(e) != null
-        e.presentation.icon = if (forward) AllIcons.Actions.NextOccurence else AllIcons.Actions.PreviousOccurence
+        e.presentation.icon = if (forward) AllIcons.General.ChevronRight else AllIcons.General.ChevronLeft
+        if (e.place == FileThreadsTabRowAction.PLACE) {
+            e.presentation.text = if (forward) "Next Marginalis thread" else "Previous Marginalis thread"
+        }
     }
 
     override fun actionPerformed(e: AnActionEvent) {
