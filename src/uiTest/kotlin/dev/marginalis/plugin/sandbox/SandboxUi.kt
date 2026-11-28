@@ -1332,4 +1332,120 @@ function sortButton() {
             """,
         )
     }
+
+    // --- the editor tab row's list of the file's threads --------------------------------------------------------
+
+    private const val FILE_THREADS = """
+var FILE_THREADS_ACTION = 'dev.marginalis.plugin.actions.FileThreadsAction';
+function fileThreadsButton() {
+    return find(com.intellij.openapi.wm.WindowManager.getInstance().getFrame(project), function (c) {
+        return c instanceof com.intellij.openapi.actionSystem.impl.ActionButton && c.isShowing()
+            && String(c.getAction().getClass().getName()) == FILE_THREADS_ACTION;
+    });
+}
+function fileThreadsList() {
+    var windows = java.awt.Window.getWindows();
+    for (var i = 0; i < windows.length; i++) {
+        if (!windows[i].isShowing()) continue;
+        var list = find(windows[i], function (c) {
+            return c instanceof javax.swing.JList && c.isShowing() && c.getModel().getSize() > 0
+                && String(c.getModel().getElementAt(0).getClass().getName()) == 'dev.marginalis.core.CommentThread';
+        });
+        if (list != null) return list;
+    }
+    return null;
+}
+"""
+
+    /** The tooltip of the tab row's Marginalis button in front, or null while the tab row shows none. */
+    fun fileThreadsButtonText(): String? =
+        js(FIND + FILE_THREADS + "var button = fileThreadsButton(); String(button == null ? '' : button.getPresentation().getText())")
+            .takeIf { it.isNotEmpty() }
+
+    /** Clicks the tab row's Marginalis button: the action runs with the toolbar's own data context and the click. */
+    fun clickFileThreadsButton() {
+        val token = js(
+            FIND + FILE_THREADS + """
+            var button = fileThreadsButton();
+            if (button == null) throw 'the editor tab row shows no Marginalis button';
+            var toolbar = button.getParent();
+            while (toolbar != null && !(toolbar instanceof com.intellij.openapi.actionSystem.ActionToolbar)) toolbar = toolbar.getParent();
+            var context = toolbar != null ? toolbar.getToolbarDataContext() : com.intellij.ide.DataManager.getInstance().getDataContext(button);
+            var click = new java.awt.event.MouseEvent(button, java.awt.event.MouseEvent.MOUSE_RELEASED,
+                java.lang.System.currentTimeMillis(), 0, 4, 4, 1, false, java.awt.event.MouseEvent.BUTTON1);
+            var action = button.getAction();
+            var event = com.intellij.openapi.actionSystem.AnActionEvent.createEvent(
+                action, context, button.getPresentation().clone(), 'MarginalisSandbox', com.intellij.openapi.actionSystem.ActionUiKind.NONE, click);
+            String(performLater(action, event))
+            """,
+        )
+        awaitActionRan("file threads", token)
+    }
+
+    data class FileThreadsRow(val thread: String, val text: String, val greyed: Boolean)
+
+    /** The open popup's rows, and how far its top sits below the button's bottom edge (screen pixels). */
+    data class FileThreadsPopup(val rows: List<FileThreadsRow>, val belowButton: Int?)
+
+    fun fileThreadsPopup(): FileThreadsPopup? {
+        val raw = obj(
+            js(
+                FIND + FILE_THREADS + """
+                var list = fileThreadsList();
+                var result = { open: list != null, rows: [], belowButton: null };
+                if (list != null) {
+                    for (var i = 0; i < list.getModel().getSize(); i++) {
+                        var thread = list.getModel().getElementAt(i);
+                        var cell = list.getCellRenderer().getListCellRendererComponent(list, thread, i, false, false);
+                        var greyed = true;
+                        for (var it = cell.iterator(); it.hasNext();) {
+                            it.next();
+                            if (!it.getTextAttributes().equals(com.intellij.ui.SimpleTextAttributes.GRAYED_ATTRIBUTES)) greyed = false;
+                        }
+                        result.rows.push({ thread: String(thread.getId()), text: String(cell.getCharSequence(false)), greyed: greyed });
+                    }
+                    var button = fileThreadsButton();
+                    var popup = com.intellij.openapi.ui.popup.util.PopupUtil.getPopupContainerFor(list);
+                    if (button != null && popup != null) {
+                        result.belowButton = popup.getLocationOnScreen().y - (button.getLocationOnScreen().y + button.getHeight());
+                    }
+                }
+                String(JSON.stringify(result))
+                """,
+            ),
+        )
+        if (!raw.get("open").asBoolean) return null
+        val rows = raw.getAsJsonArray("rows").map { it.asJsonObject }
+            .map { FileThreadsRow(it.get("thread").asString, it.get("text").asString, it.get("greyed").asBoolean) }
+        return FileThreadsPopup(rows, raw.get("belowButton").takeUnless { it.isJsonNull }?.asInt)
+    }
+
+    /** Chooses the popup's row of [threadId] with a click on it, as its own EDT event. */
+    fun chooseFileThreadsRow(threadId: String) {
+        js(
+            FIND + FILE_THREADS + """
+            var list = fileThreadsList();
+            if (list == null) throw 'the file threads popup is not open';
+            var index = -1;
+            for (var i = 0; i < list.getModel().getSize(); i++) {
+                if (String(list.getModel().getElementAt(i).getId()) == ${lit(threadId)}) index = i;
+            }
+            if (index < 0) throw 'the popup lists no row for $threadId';
+            list.setSelectedIndex(index);
+            var cell = list.getCellBounds(index, index);
+            com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(new java.lang.Runnable({ run: function () {
+                var when = java.lang.System.currentTimeMillis();
+                [java.awt.event.MouseEvent.MOUSE_PRESSED, java.awt.event.MouseEvent.MOUSE_RELEASED, java.awt.event.MouseEvent.MOUSE_CLICKED].forEach(function (id) {
+                    list.dispatchEvent(new java.awt.event.MouseEvent(list, id, when, 0, cell.x + 10, cell.y + cell.height / 2 | 0, 1, false,
+                        java.awt.event.MouseEvent.BUTTON1));
+                });
+            } }));
+            String(true)
+            """,
+        )
+    }
+
+    /** The 0-based line of the caret in [file]'s main editor. */
+    fun caretLine(file: String): Int =
+        js(EDITORS + "String(read(function () { return textEditorOf('$file').getCaretModel().getLogicalPosition().line; }) | 0)").toInt()
 }
