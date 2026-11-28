@@ -7,6 +7,12 @@ History before 0.1.19 lives in git tags.
 
 ## [Unreleased]
 
+### Fixed
+
+- A thread near the end of a short file can be scrolled up past any
+  toolbar floating at the bottom of the editor, so its last reply and the
+  reply box are always reachable.
+
 ## [0.2.11] - 2026-11-14
 
 Thanks to [@schrek1](https://github.com/schrek1) for the Margin tab choice, the plain-text fallback and the keep-open stepping in this release.
