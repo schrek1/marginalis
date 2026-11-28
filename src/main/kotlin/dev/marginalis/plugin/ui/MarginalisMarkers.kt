@@ -1,20 +1,25 @@
 package dev.marginalis.plugin.ui
 
 import com.intellij.openapi.editor.Document
+import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.impl.DocumentMarkupModel
 import com.intellij.openapi.editor.markup.HighlighterLayer
 import com.intellij.openapi.editor.markup.HighlighterTargetArea
+import com.intellij.openapi.editor.markup.LineMarkerRendererEx
 import com.intellij.openapi.editor.markup.TextAttributes
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.util.TextRange
 import com.intellij.ui.JBColor
+import com.intellij.util.ui.JBUI
 import dev.marginalis.core.AnchorPolicy
 import dev.marginalis.core.CommentThread
 import dev.marginalis.core.ThreadStatus
 import dev.marginalis.plugin.store.MarginalisStore
 import java.awt.Color
+import java.awt.Graphics
+import java.awt.Rectangle
 
 /**
  * The one place markers are made — creation, rehydration and reopen all
@@ -54,18 +59,38 @@ object MarginalisMarkers {
             line = span.line
             thread.line = line
             val lineStart = document.getLineStartOffset(span.line)
+            val block = segment.selection
             markup.addRangeHighlighter(
                 lineStart + span.start,
-                lineStart + span.endExclusive,
+                if (block.isEmpty()) lineStart + span.endExclusive else blockEnd(document, span.line, block),
                 HighlighterLayer.CARET_ROW + 1,
                 SPAN_TINT,
                 HighlighterTargetArea.EXACT_RANGE,
-            )
+            ).apply { if (block.isNotEmpty()) lineMarkerRenderer = BlockBar }
         } else {
             markup.addLineHighlighter(line, HighlighterLayer.LAST, null)
         }
         highlighter.gutterIconRenderer = ThreadGutterIconRenderer(project, listOf(thread))
         store.setMarker(thread, highlighter)
+    }
+
+    /** Display only: the block is re-measured from its text, so after edits inside it the bar may end a line off. */
+    private fun blockEnd(document: Document, firstLine: Int, block: String): Int {
+        val lastLine = minOf(firstLine + block.count { it == '\n' }, document.lineCount - 1)
+        val lastLineStart = document.getLineStartOffset(lastLine)
+        return minOf(lastLineStart + block.substringAfterLast('\n').length, document.getLineEndOffset(lastLine))
+    }
+
+    /** Runs down the gutter beside the thread's icon over every line of a multi-line selection. */
+    private object BlockBar : LineMarkerRendererEx {
+        private val COLOR = JBColor(Color(0xB0, 0x7C, 0xC0), Color(0x9A, 0x6A, 0xAE))
+
+        override fun paint(editor: Editor, g: Graphics, r: Rectangle) {
+            g.color = COLOR
+            g.fillRect(r.x, r.y, JBUI.scale(2), r.height)
+        }
+
+        override fun getPosition() = LineMarkerRendererEx.Position.LEFT
     }
 
     fun refreshIcons(project: Project, file: String) {
