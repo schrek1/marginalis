@@ -33,20 +33,20 @@ class TellIssueTest(unittest.TestCase):
         calls = told(issue_json("OPEN", ["bug", "in-progress"]))
 
         self.assertEqual(["issue", "comment", "224"], calls[0][:3])
-        self.assertEqual(["issue", "edit", "224", "--repo", "schrek1/marginalis", "--add-label", "in-stable",
+        self.assertEqual(["issue", "edit", "224", "--repo", "schrek1/marginalis", "--add-label", "merged-stable",
                           "--remove-label", "in-progress"], calls[1])
         self.assertEqual(["issue", "close", "224"], calls[2][:3])
 
     def test_reopened_issue_carrying_in_stable_from_an_earlier_release_is_told_again(self):
         earlier = "In `schreko_stable` since **0.2.8-schreko.83** (tag `0.2.8-schreko.83`, commit `a28abb4`)."
 
-        calls = told(issue_json("OPEN", ["bug", "in-stable", "request-merge"], [earlier]))
+        calls = told(issue_json("OPEN", ["bug", "merged-stable", "request-merge"], [earlier]))
 
         self.assertEqual(["comment", "edit", "close"], [call[1] for call in calls])
         self.assertIn("request-merge", calls[1])
 
     def test_rerun_for_the_same_release_posts_and_changes_nothing(self):
-        calls = told(issue_json("CLOSED", ["bug", "in-stable"], [RELEASE_COMMENT]))
+        calls = told(issue_json("CLOSED", ["bug", "merged-stable"], [RELEASE_COMMENT]))
 
         self.assertEqual([], calls)
 
