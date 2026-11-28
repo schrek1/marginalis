@@ -321,13 +321,64 @@ class LongThreadsOpenFoldedTest : HttpContractTestCase() {
         assertEquals(listOf(3), folded(panel))
     }
 
-    fun testReopeningReturnsToTheDefaultView() {
+    fun testReopeningRestoresTheLevelYouLeft() {
         user.read(thread)
         user.press(user.open(thread), EXPAND_ALL)
 
         val reopened = user.open(thread)
 
-        assertEquals(listOf(6, 7), opened(reopened))
+        assertEquals((1..7).toList(), opened(reopened))
+    }
+
+    fun testAMessageYouUnfoldedIsStillUnfoldedWhenTheThreadOpensAgain() {
+        user.read(thread)
+        user.expand(user.open(thread), "Point 1.")
+
+        val reopened = user.open(thread)
+
+        assertEquals(listOf(1, 6, 7), opened(reopened))
+    }
+
+    fun testAMessageYouFoldedIsStillFoldedWhenTheThreadOpensAgain() {
+        user.read(thread)
+        user.fold(user.open(thread), "Point 7.")
+
+        val reopened = user.open(thread)
+
+        assertEquals(listOf(6), opened(reopened))
+    }
+
+    fun testAMessageFoldedAndOpenedAgainFollowsTheRuleWhenTheThreadOpensAgain() {
+        user.read(thread)
+        val panel = user.open(thread)
+        user.fold(panel, "Point 7.")
+        user.expand(panel, "Point 7.")
+        (8..9).forEach { agent.reply(thread, body(it)) }
+        readElsewhere()
+
+        val reopened = user.open(thread)
+
+        assertEquals(listOf(8, 9), opened(reopened))
+    }
+
+    fun testAMessageYouOpenedStaysOpenAfterYouFoldAndOpenItAgain() {
+        user.read(thread)
+        val panel = user.open(thread)
+        user.expand(panel, "Point 1.")
+        user.fold(panel, "Point 1.")
+
+        user.expand(panel, "Point 1.")
+
+        assertEquals(listOf(1, 6, 7), opened(panel))
+    }
+
+    fun testARevealedStackStaysRevealedWhenTheThreadOpensAgain() {
+        user.read(thread)
+        user.clickLink(user.open(thread), "Show 4 more messages")
+
+        val reopened = user.open(thread)
+
+        assertEquals(emptyList<String>(), stacks(reopened))
     }
 
     fun testTheMessageBeingEditedStaysOpenWhenAllFold() {

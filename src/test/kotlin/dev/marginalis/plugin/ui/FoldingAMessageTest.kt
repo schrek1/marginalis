@@ -127,12 +127,12 @@ class FoldingAMessageTest : HttpContractTestCase() {
         assertEquals(listOf("Second point: rename it to total."), user.foldedRows(panel))
     }
 
-    fun testReopeningTheThreadStartsWithNothingFolded() {
+    fun testReopeningTheThreadKeepsWhatYouFolded() {
         user.fold(user.open(thread), "Second point")
 
         val reopened = user.open(thread)
 
-        assertEquals(emptyList<String>(), user.foldedRows(reopened))
+        assertEquals(listOf("Second point: rename it to total."), user.foldedRows(reopened))
     }
 
     fun testTheSameThreadInTwoPanelsFoldsIndependently() {
