@@ -45,13 +45,13 @@ class LongThreadsInTheTabTest : TabInFrontTestCase() {
         assertEquals(listOf("Show 6 more messages"), stacks(tab.panel("Point 1.")))
     }
 
-    fun testReopeningACardReturnsToTheDefaultView() {
+    fun testReopeningACardRestoresTheLevelYouLeft() {
         readElsewhere()
         user.press(tab.panel("Point 1."), "Expand All")
 
         tab.reopen("Point 1.")
 
-        assertEquals(listOf(6, 7), opened(tab.panel("Point 1.")))
+        assertEquals((1..7).toList(), opened(tab.panel("Point 1.")))
     }
 
     fun testAnOpenCardTakesUpANewChoiceOnApply() {
