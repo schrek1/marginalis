@@ -7,6 +7,10 @@ History before 0.1.19 lives in git tags.
 
 ## [Unreleased]
 
+### Added
+
+- A comment on a selection over several lines now covers the whole block: the agent reads every selected line, and a bar in the gutter marks the lines the thread is about.
+
 ## [0.2.11] - 2026-11-14
 
 Thanks to [@schrek1](https://github.com/schrek1) for the Margin tab choice, the plain-text fallback and the keep-open stepping in this release.

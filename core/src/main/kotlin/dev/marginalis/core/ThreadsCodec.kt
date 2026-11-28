@@ -74,6 +74,7 @@ object ThreadsCodec {
                     addProperty("exact", seg.exact)
                     if (seg.prefix.isNotEmpty()) addProperty("prefix", seg.prefix)
                     if (seg.suffix.isNotEmpty()) addProperty("suffix", seg.suffix)
+                    if (seg.selection.isNotEmpty()) addProperty("selection", seg.selection)
                 },
             )
         }
@@ -132,6 +133,7 @@ object ThreadsCodec {
                         exact = exact,
                         prefix = seg.get("prefix")?.takeIf { it.isJsonPrimitive }?.asString ?: "",
                         suffix = seg.get("suffix")?.takeIf { it.isJsonPrimitive }?.asString ?: "",
+                        selection = seg.get("selection")?.takeIf { it.isJsonPrimitive }?.asString ?: "",
                     )
                 }
             },

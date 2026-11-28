@@ -918,6 +918,7 @@ class MarginalisRestService : RestService() {
                     addProperty("exact", seg.exact)
                     if (seg.prefix.isNotEmpty()) addProperty("prefix", seg.prefix)
                     if (seg.suffix.isNotEmpty()) addProperty("suffix", seg.suffix)
+                    if (seg.selection.isNotEmpty()) addProperty("selection", seg.selection)
                 },
             )
         }

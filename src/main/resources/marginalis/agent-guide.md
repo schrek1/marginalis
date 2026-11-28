@@ -326,9 +326,12 @@ standup rather than in a diff.
 
 ## Spans (read-only for you)
 
-A thread may carry `segment {exact, prefix?, suffix?}`: the user
+A thread may carry `segment {exact, prefix?, suffix?, selection?}`: the user
 selected those exact words within the line. Their gesture was precise;
-address the quoted span specifically, not the line in general. Above the
+address the quoted span specifically, not the line in general. When the
+selection spans several lines, `exact` is its part on the thread's line
+and `selection` carries the whole selected block: answer about the block.
+Above the
 line the same field is provenance instead — the words that sparked a
 comment about the whole file, or the whole project; read them as the
 origin of the thought, not as its subject. Agents cannot create segments —
