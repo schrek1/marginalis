@@ -294,6 +294,12 @@ class ThreadPanel(
             KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
             WHEN_ANCESTOR_OF_FOCUSED_COMPONENT,
         )
+        MarginalisStore.getInstance(project).foldViews[thread.id]?.let { left ->
+            level = left.level
+            openedHere += left.opened
+            foldedHere += left.folded
+            revealedHere += left.revealed
+        }
         refresh()
     }
 
@@ -1036,17 +1042,20 @@ class ThreadPanel(
         var githubBlock: JPanel? = null
         val foldingPrefs = MarginalisSettings.getInstance().foldingPrefs
         releaseKeptOpenOnNewFoldingPrefs(foldingPrefs)
-        val rows = ThreadFolding.rows(
-            thread.messages,
-            ThreadFolding.View(level, keptOpen, editingMessageId, openedHere, foldedHere, revealedHere),
-            foldingPrefs,
-        )
+        val rows = ThreadFolding.rows(thread.messages, currentView(), foldingPrefs)
         openMessages = rows.filterIsInstance<ThreadFolding.Row.Open>().map { it.message }
         if (level == ThreadFolding.Level.DEFAULT) {
             val keptInView = openMessages.filterNot { it.id in openedHere }
             keptInView.mapTo(keptOpen) { it.id }
             keptInView.filterNot { it.readByUser }.mapTo(readWhileOpen) { it.id }
         }
+        // Only what you did is remembered; keptOpen (unread when shown) is per panel, so a reopened read thread folds by the rule.
+        MarginalisStore.getInstance(project).foldViews[thread.id] = ThreadFolding.View(
+            level,
+            opened = openedHere.toSet(),
+            folded = foldedHere.toSet(),
+            revealed = revealedHere.toSet(),
+        )
         val tagged = newTags(thread)
         showsNewTags = openMessages.any { it.id in tagged }
         for (row in rows) {
@@ -1107,8 +1116,8 @@ class ThreadPanel(
     }
 
     private fun openMessage(id: String) {
-        foldedHere -= id
-        openedHere += id
+        // Opening what you folded only undoes the fold, so the message follows the rule again (and is remembered so).
+        if (!foldedHere.remove(id) || !opensByRule(id)) openedHere += id
         refresh()
         markReadIfSeenLater()
     }
@@ -1185,6 +1194,13 @@ class ThreadPanel(
         add(ActionLink(text) { onClick() })
         maximumSize = Dimension(Int.MAX_VALUE, preferredSize.height)
     }
+
+    private fun currentView() =
+        ThreadFolding.View(level, keptOpen, editingMessageId, openedHere, foldedHere, revealedHere)
+
+    private fun opensByRule(id: String): Boolean =
+        ThreadFolding.rows(thread.messages, currentView(), MarginalisSettings.getInstance().foldingPrefs)
+            .any { it is ThreadFolding.Row.Open && it.message.id == id }
 
     private fun takeInArrivals() {
         messagesRendered?.let { rendered ->
