@@ -9,22 +9,28 @@
 - A click opens a popup under the button listing every thread of the file: both walkthroughs, loose comments and
   resolved steps; file-level first, then by line, resolved ones greyed out at the end.
 - Choosing a row opens that thread at its line.
+- Previous / Next arrows right after the button open the nearest open thread above / below the caret, by line; an
+  arrow with nothing that way is disabled (no wrap), and both hide with the button.
 
 ## Automated
 
 `./gradlew uiSandboxTest --tests '*FileThreadsInTabRowTest'`. On `review_target.py` with a resolved step, a loose
 comment and steps of two walkthroughs:
 
-- `greeting.py` (no threads) shows no button; `review_target.py` shows it with "4 margin threads in this file"
+- `greeting.py` (no threads) shows no button and no arrows; `review_target.py` shows the button with
+  "4 margin threads in this file"
 - the popup lists the four threads by line, the resolved step last and greyed, rows like `L5  Comment …` and
   `L6  review #2 …`, under the button
 - choosing the tour step opens it in the editor with the caret on its line, and the popup closes
+- from the tour step (the last open thread) Next is disabled; Previous opens review step 2, then the loose comment,
+  where Previous is disabled (the resolved step above does not count); Next goes back to review step 2
 
 ## Manual
 
 1. Type in the open popup → the rows filter.
 2. Right-click in the editor → *N margin threads in this file* opens the same popup; so does Find Action.
+3. Find Action → *Next Margin Thread in File* steps like the arrow; assign it a shortcut and press it.
 
 ## On main
 
-Without MARG-283 the tab row has no Marginalis button, and every case but the first fails.
+Without MARG-283 the tab row has no Marginalis button or arrows, and every case but the first fails.

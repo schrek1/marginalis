@@ -78,9 +78,22 @@
                 class="dev.marginalis.plugin.actions.FileThreadsAction"
                 text="Margin Threads in This File"
                 description="List every margin thread in this file and jump to one">
-            <add-to-group group-id="EditorTabsToolbarActions" anchor="first"/>
             <add-to-group group-id="EditorPopupMenu" anchor="after" relative-to-action="marginalis.commentOnFile"/>
         </action>
+        <action id="marginalis.previousFileThread"
+                class="dev.marginalis.plugin.actions.PreviousFileThreadAction"
+                text="Previous Margin Thread in File"
+                description="Open the nearest open margin thread above the caret"/>
+        <action id="marginalis.nextFileThread"
+                class="dev.marginalis.plugin.actions.NextFileThreadAction"
+                text="Next Margin Thread in File"
+                description="Open the nearest open margin thread below the caret"/>
+        <group id="marginalis.fileThreadsTabRow">
+            <reference ref="marginalis.fileThreads"/>
+            <reference ref="marginalis.previousFileThread"/>
+            <reference ref="marginalis.nextFileThread"/>
+            <add-to-group group-id="EditorTabsToolbarActions" anchor="first"/>
+        </group>
         <action id="marginalis.selectOpenedThread"
                 class="dev.marginalis.plugin.ui.toolwindow.SelectOpenedThreadAction"
                 text="Select Opened Thread"

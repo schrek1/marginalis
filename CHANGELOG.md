@@ -34,6 +34,11 @@ History before 0.1.19 lives in git tags.
   resolved ones, by line with the resolved ones greyed out at the end.
   Type to filter, pick one to jump to it. The same list is in the
   editor's right-click menu and in Find Action.
+- Walk a file's open threads without leaving the editor. Up and down
+  arrows next to the tab row's Marginalis button take you to the open
+  thread above or below the caret, in line order, and open it. They
+  stop at the first and the last one, and you can give them shortcuts
+  through Find Action.
 
 ## [0.2.11] - 2026-11-14
 

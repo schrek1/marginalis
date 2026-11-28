@@ -1337,11 +1337,25 @@ function sortButton() {
 
     private const val FILE_THREADS = """
 var FILE_THREADS_ACTION = 'dev.marginalis.plugin.actions.FileThreadsAction';
-function fileThreadsButton() {
+var TAB_ROW_ACTIONS = [FILE_THREADS_ACTION, 'dev.marginalis.plugin.actions.PreviousFileThreadAction',
+    'dev.marginalis.plugin.actions.NextFileThreadAction'];
+function tabRowButton(actionClass) {
     return find(com.intellij.openapi.wm.WindowManager.getInstance().getFrame(project), function (c) {
         return c instanceof com.intellij.openapi.actionSystem.impl.ActionButton && c.isShowing()
-            && String(c.getAction().getClass().getName()) == FILE_THREADS_ACTION;
+            && String(c.getAction().getClass().getName()) == actionClass;
     });
+}
+function fileThreadsButton() { return tabRowButton(FILE_THREADS_ACTION); }
+function clickTabRowButton(button) {
+    var toolbar = button.getParent();
+    while (toolbar != null && !(toolbar instanceof com.intellij.openapi.actionSystem.ActionToolbar)) toolbar = toolbar.getParent();
+    var context = toolbar != null ? toolbar.getToolbarDataContext() : com.intellij.ide.DataManager.getInstance().getDataContext(button);
+    var click = new java.awt.event.MouseEvent(button, java.awt.event.MouseEvent.MOUSE_RELEASED,
+        java.lang.System.currentTimeMillis(), 0, 4, 4, 1, false, java.awt.event.MouseEvent.BUTTON1);
+    var action = button.getAction();
+    var event = com.intellij.openapi.actionSystem.AnActionEvent.createEvent(
+        action, context, button.getPresentation().clone(), 'MarginalisSandbox', com.intellij.openapi.actionSystem.ActionUiKind.NONE, click);
+    return String(performLater(action, event));
 }
 function fileThreadsList() {
     var windows = java.awt.Window.getWindows();
@@ -1368,18 +1382,47 @@ function fileThreadsList() {
             FIND + FILE_THREADS + """
             var button = fileThreadsButton();
             if (button == null) throw 'the editor tab row shows no Marginalis button';
-            var toolbar = button.getParent();
-            while (toolbar != null && !(toolbar instanceof com.intellij.openapi.actionSystem.ActionToolbar)) toolbar = toolbar.getParent();
-            var context = toolbar != null ? toolbar.getToolbarDataContext() : com.intellij.ide.DataManager.getInstance().getDataContext(button);
-            var click = new java.awt.event.MouseEvent(button, java.awt.event.MouseEvent.MOUSE_RELEASED,
-                java.lang.System.currentTimeMillis(), 0, 4, 4, 1, false, java.awt.event.MouseEvent.BUTTON1);
-            var action = button.getAction();
-            var event = com.intellij.openapi.actionSystem.AnActionEvent.createEvent(
-                action, context, button.getPresentation().clone(), 'MarginalisSandbox', com.intellij.openapi.actionSystem.ActionUiKind.NONE, click);
-            String(performLater(action, event))
+            clickTabRowButton(button)
             """,
         )
         awaitActionRan("file threads", token)
+    }
+
+    /** One Marginalis button of the editor tab row: its action's simple class name, whether it is enabled, its toolbar. */
+    data class TabRowButton(val action: String, val enabled: Boolean, val toolbar: Int)
+
+    /** The tab row's Marginalis buttons (the thread list and its arrows) from left to right. */
+    fun tabRowButtons(): List<TabRowButton> =
+        JsonParser.parseString(
+            js(
+                FIND + FILE_THREADS + """
+                var buttons = [];
+                TAB_ROW_ACTIONS.forEach(function (actionClass) {
+                    var button = tabRowButton(actionClass);
+                    if (button == null) return;
+                    var toolbar = button.getParent();
+                    while (toolbar != null && !(toolbar instanceof com.intellij.openapi.actionSystem.ActionToolbar)) toolbar = toolbar.getParent();
+                    buttons.push({ action: String(button.getAction().getClass().getSimpleName()), x: button.getLocationOnScreen().x,
+                        enabled: button.getPresentation().isEnabled(), toolbar: java.lang.System.identityHashCode(toolbar) });
+                });
+                buttons.sort(function (a, b) { return a.x - b.x; });
+                String(JSON.stringify(buttons))
+                """,
+            ),
+        ).asJsonArray.map { it.asJsonObject }
+            .map { TabRowButton(it.get("action").asString, it.get("enabled").asBoolean, it.get("toolbar").asInt) }
+
+    /** Clicks the tab row's Next (or Previous) Margin Thread arrow with the toolbar's own data context. */
+    fun clickFileThreadStep(forward: Boolean) {
+        val actionClass = "dev.marginalis.plugin.actions." + if (forward) "NextFileThreadAction" else "PreviousFileThreadAction"
+        val token = js(
+            FIND + FILE_THREADS + """
+            var button = tabRowButton('$actionClass');
+            if (button == null) throw 'the editor tab row shows no $actionClass arrow';
+            clickTabRowButton(button)
+            """,
+        )
+        awaitActionRan("file thread step", token)
     }
 
     data class FileThreadsRow(val thread: String, val text: String, val greyed: Boolean)

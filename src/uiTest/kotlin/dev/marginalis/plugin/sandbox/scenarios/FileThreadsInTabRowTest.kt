@@ -10,7 +10,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * The editor tab row's Marginalis button (MARG-283): shown only for a file with threads, it lists every thread of the
- * file across walkthroughs, loose comments and resolved steps, and choosing a row opens that thread at its line.
+ * file across walkthroughs, loose comments and resolved steps, and choosing a row opens that thread at its line. Its
+ * Previous / Next arrows step from the caret through the file's open threads by line, with no wrap.
  */
 class FileThreadsInTabRowTest : SandboxScenario("file_threads_in_tab_row") {
 
@@ -37,8 +38,8 @@ class FileThreadsInTabRowTest : SandboxScenario("file_threads_in_tab_row") {
         SandboxUi.openInEditor(GREETING)
         // The toolbar updates on its own timer: give it time to show a button that must not appear.
         Thread.sleep(1_500)
-        val shown = SandboxUi.fileThreadsButtonText()
-        check("the tab row shows no Marginalis button for a file without threads", shown == null, shown)
+        val shown = SandboxUi.tabRowButtons()
+        check("the tab row shows no Marginalis button and no arrows for a file without threads", shown.isEmpty(), shown)
     }
 
     @Test
@@ -77,6 +78,40 @@ class FileThreadsInTabRowTest : SandboxScenario("file_threads_in_tab_row") {
         val line = SandboxUi.caretLine(TARGET)
         check("the caret sits on the thread's line", line == 8, line)
         check("the popup closed", SandboxUi.fileThreadsPopup() == null)
+    }
+
+    @Test
+    @Order(6)
+    fun theArrowsStepThroughOpenThreadsByLine() = case("the_arrows_step_through_open_threads_by_line") {
+        val atLastThread = readUntil("the arrows at the last open thread", read = { SandboxUi.tabRowButtons() }) { buttons ->
+            buttons.size == 3 && !buttons[2].enabled
+        }
+        check(
+            "the arrows sit right after the list button, in its toolbar",
+            atLastThread.map { it.action } == listOf("FileThreadsAction", "PreviousFileThreadAction", "NextFileThreadAction")
+                && atLastThread.map { it.toolbar }.distinct().size == 1,
+            atLastThread,
+        )
+        check("at the last open thread only Previous is enabled", atLastThread.map { it.enabled } == listOf(true, true, false), atLastThread)
+
+        stepAndExpect(forward = false, reviewStep, line = 5)
+        stepAndExpect(forward = false, looseComment, line = 4)
+        val atFirstOpenThread = readUntil("Previous disabled", read = { SandboxUi.tabRowButtons() }) { it.getOrNull(1)?.enabled == false }
+        SandboxUi.screenshotFrame(shots.resolve("3-first-open-thread.png"))
+        check(
+            "at the first open thread Previous is disabled: the resolved step above does not count",
+            atFirstOpenThread.map { it.enabled } == listOf(true, false, true),
+            atFirstOpenThread,
+        )
+        stepAndExpect(forward = true, reviewStep, line = 5)
+    }
+
+    private fun stepAndExpect(forward: Boolean, thread: String, line: Int) {
+        val arrow = if (forward) "Next" else "Previous"
+        SandboxUi.clickFileThreadStep(forward)
+        val open = readUntil("$arrow opening $thread", read = { ReviewDiffUi.threadIdsOpenInFileTab(TARGET) }) { thread in it }
+        val caret = readUntil("the caret on line $line", read = { SandboxUi.caretLine(TARGET) }) { it == line }
+        check("$arrow opens the nearest open thread, the caret on its line ($thread)", thread in open && caret == line, "$open, caret $caret")
     }
 
     private companion object {
