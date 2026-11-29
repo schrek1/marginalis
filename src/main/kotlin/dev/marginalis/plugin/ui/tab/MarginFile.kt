@@ -41,11 +41,12 @@ object MarginFile {
     }
 
     // The platform notes the stack that created or invalidated a light file in its user data (since 2026.x), and such a
-    // stack names our classes. The keys are not unique by name, so every key is checked for a Throwable.
+    // stack names our classes. Key names are not unique, so every key is checked for a Throwable. The registry drops keys
+    // nothing refers to and leaves gaps, so the scan runs up to the newest key's index, which a new key's hash code is.
     private fun LightVirtualFile.forgetStackTraces() {
-        var index = 0
-        while (true) {
-            val key = Key.getKeyByIndex<Any>(index++) ?: return
+        val newestIndex = Key.create<Any>("marginalis.newestKey").hashCode()
+        for (index in 0..newestIndex) {
+            val key = Key.getKeyByIndex<Any>(index) ?: continue
             if (getUserData(key) is Throwable) putUserData(key, null)
         }
     }

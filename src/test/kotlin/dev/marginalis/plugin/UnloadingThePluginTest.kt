@@ -61,7 +61,10 @@ class UnloadingThePluginTest : MarginTabTestCase() {
         }
     }
 
-    fun testUpdatingThePluginClearsAStackTheIdeNotedOnTheTabFile() {
+    fun testUpdatingThePluginClearsAStackTheIdeNotedOnTheTabFileWhereverItsKeyIsRegistered() {
+        // The IDE's key registry drops keys nothing refers to, so a long-running IDE has gaps below the key it uses.
+        repeat(2000) { Key.create<Any>("test.discardedKey$it") }
+        System.gc()
         val stackNotedByTheIde = Key.create<Throwable>("test.stackNotedByTheIde")
         val tabFile = tab.file
         tabFile.putUserData(stackNotedByTheIde, Throwable())
