@@ -26,7 +26,7 @@ class HeldBackEditorChecks private constructor(private val giveUpAfterSeconds: L
     private inner class Provider : FileEditorProvider {
 
         override fun accept(project: Project, file: VirtualFile): Boolean {
-            if (file is MarginFile && !release.await(giveUpAfterSeconds, TimeUnit.SECONDS)) release.countDown()
+            if (MarginFile.isMargin(file) && !release.await(giveUpAfterSeconds, TimeUnit.SECONDS)) release.countDown()
             return false
         }
 

@@ -31,6 +31,9 @@ History before 0.1.19 lives in git tags.
 - A thread near the end of a short file can be scrolled up past any
   toolbar floating at the bottom of the editor, so its last reply and the
   reply box are always reachable.
+- Updating Marginalis no longer ends with "didn't unload fully, restart
+  advised": the old version now leaves the IDE completely, so the new
+  one runs without a restart.
 - A conversation goes on after the code it points at was rewritten.
   A thread whose line is gone still shows whose move it is, your reply
   in it reaches your agent with the next Submit round, and a live

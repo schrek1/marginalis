@@ -10,7 +10,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import java.beans.PropertyChangeListener
 import javax.swing.JComponent
 
-class MarginEditor(private val project: Project, private val file: MarginFile) : UserDataHolderBase(), FileEditor {
+class MarginEditor(private val project: Project, private val file: VirtualFile) : UserDataHolderBase(), FileEditor {
 
     private val content = ProjectTabPanel(project).also { Disposer.register(this, it) }
 

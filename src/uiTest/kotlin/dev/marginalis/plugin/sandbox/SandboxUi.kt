@@ -15,6 +15,9 @@ import java.time.Duration
  */
 object SandboxUi {
 
+    /** The id [pluginLeakAnalysis] gives the old version's class loader, to tell it from the new one's. */
+    private const val UNLOADED_ID = "marginalis.sandbox.unloaded"
+
     private val gson = GsonBuilder().disableHtmlEscaping().create()
 
     /** `value` as a JavaScript literal, as `json.dumps` writes it into the Python harness's scripts. */
@@ -96,11 +99,11 @@ function find(root, test) {
 """
 
     const val MARGIN = """
-// The project's Margin tab among its open files, found by its address, or null while it is closed.
+// The project's Margin tab among its open files (a platform file named Margin), or null while it is closed.
 function marginFile() {
     var open = com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project).getOpenFiles();
     for (var i = 0; i < open.length; i++) {
-        if (String(open[i].getUrl()).indexOf('marginalis://margin/') == 0) return open[i];
+        if (open[i] instanceof com.intellij.testFramework.LightVirtualFile && String(open[i].getName()) == 'Margin') return open[i];
     }
     return null;
 }
@@ -1077,6 +1080,17 @@ function messagePane(root, opening) {
      */
     fun pluginLeakAnalysis(): String {
         val key = "'marginalis.sandbox.leak.${java.util.UUID.randomUUID()}'"
+        // The analysis follows every class loader with the plugin's id, the new version's too: renaming the old one's id
+        // keeps the paths to the leak alone. A call of its own, so no local of the script keeps the old loader.
+        Sandbox.robot.callJs(
+            """
+            var field = java.lang.Class.forName('com.intellij.ide.plugins.cl.PluginClassLoader').getDeclaredField('pluginId');
+            field.setAccessible(true);
+            field.set(java.lang.System.getProperties().get('marginalis.sandbox.loader').get(), com.intellij.openapi.extensions.PluginId.getId('$UNLOADED_ID'));
+            String(true)
+            """,
+            edt = false,
+        )
         Sandbox.robot.callJs(
             """
             new java.lang.Thread(new java.lang.Runnable({ run: function () {
@@ -1085,7 +1099,7 @@ function messagePane(root, opening) {
                     var dump = '/tmp/marginalis-unload-' + java.lang.System.currentTimeMillis() + '.hprof';
                     com.intellij.util.MemoryDumpHelper.captureMemoryDump(dump);
                     outcome = com.intellij.ide.plugins.DynamicPluginsLegacyImpl.INSTANCE['analyzeSnapshot${'$'}intellij_platform_ide_impl'](
-                        dump, com.intellij.openapi.extensions.PluginId.getId('dev.marginalis.plugin'));
+                        dump, com.intellij.openapi.extensions.PluginId.getId('$UNLOADED_ID'));
                 } catch (error) { outcome = 'the analysis failed: ' + error; }
                 java.lang.System.getProperties().put($key, String(outcome));
             } }), 'marginalis-sandbox-leak-analysis').start();

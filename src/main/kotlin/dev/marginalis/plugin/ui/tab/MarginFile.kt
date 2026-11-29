@@ -5,90 +5,63 @@ import com.intellij.openapi.fileEditor.FileEditorManagerListener
 import com.intellij.openapi.fileEditor.impl.EditorHistoryManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectCloseListener
-import com.intellij.openapi.project.ProjectManager
+import com.intellij.openapi.util.Key
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.openapi.vfs.VirtualFileSystem
-import com.intellij.openapi.vfs.VirtualFileWithoutContent
 import com.intellij.testFramework.LightVirtualFile
-import org.jetbrains.annotations.TestOnly
 import java.util.concurrent.ConcurrentHashMap
 
-// VirtualFileWithoutContent: editor restore skips preloading content, and no
-// Document is ever created for it.
-class MarginFile private constructor(@Volatile private var projectKey: String?) : LightVirtualFile("Margin"), VirtualFileWithoutContent {
+// The tab's file is a plain platform file, told apart by its user data: the platform keeps closed files around (recent
+// files, Reopen Closed Tab, type caches), and a file of our own class would keep the plugin's class loader after an
+// unload. A platform file can't be found again by URL, so ProjectTab reopens the tab itself after a restart.
+object MarginFile {
 
-    init {
-        isWritable = false
+    private val MARGIN_TAB = Key.create<Boolean>("marginalis.marginTab")
+
+    private val tabsByProject = ConcurrentHashMap<String, LightVirtualFile>()
+
+    fun of(project: Project): VirtualFile = tabsByProject.computeIfAbsent(project.locationHash) { newTab() }
+
+    fun isMargin(file: VirtualFile?): Boolean = file?.getUserData(MARGIN_TAB) == true
+
+    fun withdraw() {
+        tabsByProject.values.forEach(::retire)
+        tabsByProject.clear()
     }
 
-    override fun getFileSystem(): VirtualFileSystem = detachedFileSystem
+    private fun newTab() = LightVirtualFile("Margin").apply {
+        isWritable = false
+        putUserData(MARGIN_TAB, true)
+        forgetStackTraces()
+    }
 
-    override fun getPath(): String = projectKey?.let { "$PATH/$it" } ?: PATH
+    private fun retire(tab: LightVirtualFile) {
+        tab.putUserData(MARGIN_TAB, null)
+        tab.isValid = false
+        tab.forgetStackTraces()
+    }
+
+    // The platform notes the stack that created or invalidated a light file in its user data (since 2026.x), and such a
+    // stack names our classes. Key names are not unique, so every key is checked for a Throwable. The registry drops keys
+    // nothing refers to and leaves gaps, so the scan runs up to the newest key's index, which a new key's hash code is.
+    private fun LightVirtualFile.forgetStackTraces() {
+        val newestIndex = Key.create<Any>("marginalis.newestKey").hashCode()
+        for (index in 0..newestIndex) {
+            val key = Key.getKeyByIndex<Any>(index) ?: continue
+            if (getUserData(key) is Throwable) putUserData(key, null)
+        }
+    }
 
     class ProjectClosed : ProjectCloseListener {
         override fun projectClosed(project: Project) {
-            tabsByProject.remove(project.locationHash)?.isValid = false
+            tabsByProject.remove(project.locationHash)?.let(::retire)
         }
     }
 
     class ListedOnceInRecentFiles : FileEditorManagerListener {
         override fun fileOpened(source: FileEditorManager, file: VirtualFile) {
-            if (file !is MarginFile) return
+            if (!isMargin(file)) return
             val history = EditorHistoryManager.getInstance(source.project)
-            history.fileList.filterIsInstance<MarginFile>().dropLast(1).forEach(history::removeFile)
+            history.fileList.filter(::isMargin).dropLast(1).forEach(history::removeFile)
         }
-    }
-
-    companion object {
-        private const val PATH = "margin"
-
-        private val tabsByProject = ConcurrentHashMap<String, MarginFile>()
-
-        @Volatile
-        private var withdrawn = false
-
-        fun of(project: Project): MarginFile {
-            val own = tabsByProject[project.locationHash]
-            if (own != null && isShownIn(project, own)) return own
-            val restored = FileEditorManager.getInstance(project).openFiles.filterIsInstance<MarginFile>().firstOrNull()
-            if (restored != null) return adopt(project, restored)
-            return own ?: tabsByProject.computeIfAbsent(project.locationHash) { MarginFile(it) }
-        }
-
-        fun adopt(project: Project, tab: MarginFile): MarginFile {
-            val key = project.locationHash
-            val own = tabsByProject[key]
-            if (own === tab || own != null && isShownIn(project, own)) return tab
-            tab.projectKey?.let { tabsByProject.remove(it, tab) }
-            tab.projectKey = key
-            tabsByProject[key] = tab
-            return tab
-        }
-
-        internal fun atPath(path: String): MarginFile? {
-            if (withdrawn) return null
-            if (path == PATH) return MarginFile(null)
-            val key = path.removePrefix("$PATH/").takeIf { it != path && it.isNotEmpty() && '/' !in it } ?: return null
-            val registered = tabsByProject.computeIfAbsent(key) { MarginFile(it) }
-            return if (isShownInAnyProject(registered)) MarginFile(key) else registered
-        }
-
-        fun withdraw() {
-            withdrawn = true
-            tabsByProject.values.forEach { it.isValid = false }
-            tabsByProject.clear()
-        }
-
-        @TestOnly
-        internal fun reinstate() {
-            withdrawn = false
-        }
-
-        private fun isShownIn(project: Project, tab: MarginFile): Boolean = FileEditorManager.getInstance(project).isFileOpen(tab)
-
-        private fun isShownInAnyProject(tab: MarginFile): Boolean =
-            ProjectManager.getInstance().openProjects.any { !it.isDisposed && isShownIn(it, tab) }
     }
 }
-
-private val detachedFileSystem = MarginFileSystem()
