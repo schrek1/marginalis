@@ -577,6 +577,7 @@ internal class MarginalisToolWindowPanel(private val project: Project) :
                 val thread = data.thread
                 menu.add(JMenuItem("Navigate").apply { addActionListener { navigateTo(thread) } })
                 markReadOrUnreadItem(listOf(thread))?.let(menu::add)
+                menu.add(minimizeItem(listOf(thread)))
                 if (thread.status is ThreadStatus.Resolved) {
                     menu.add(JMenuItem("Reopen").apply {
                         addActionListener {
@@ -606,10 +607,12 @@ internal class MarginalisToolWindowPanel(private val project: Project) :
                 addResolveAndDeleteAll(menu, threads)
             }
             is NodeData.Section -> {
-                val walkthrough = data.walkthrough ?: return null
-                menu.add(JMenuItem("Resolve Walkthrough").apply { addActionListener { resolveWalkthrough(walkthrough) } })
+                menu.add(minimizeItem(threadsUnder(node)))
+                data.walkthrough?.let { walkthrough ->
+                    menu.add(JMenuItem("Resolve Walkthrough").apply { addActionListener { resolveWalkthrough(walkthrough) } })
+                }
             }
-            else -> return null
+            else -> menu.add(minimizeItem(threadsUnder(node)))
         }
         return menu
     }

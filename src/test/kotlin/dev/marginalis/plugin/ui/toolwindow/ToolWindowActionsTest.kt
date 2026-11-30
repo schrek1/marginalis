@@ -206,7 +206,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         sample()
         val id = agent.addOnLine(14, "body" to "Look here")
 
-        assertEquals(listOf("Navigate", "Mark as Read", "Resolve", "Delete…"), window.contextMenu("Look here"))
+        assertEquals(listOf("Navigate", "Mark as Read", "Minimize", "Resolve", "Delete…"), window.contextMenu("Look here"))
         window.chooseFromContextMenu("Look here", "Navigate")
         assertEquals("Sample.kt", openFile())
         assertEquals(14, caretLine())
@@ -217,7 +217,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         window.toggleFolding("src", under = "Resolved")
         window.toggleFolding("Sample.kt", under = "Resolved")
 
-        assertEquals(listOf("Navigate", "Mark as Read", "Reopen", "Delete…"), window.contextMenu("Look here"))
+        assertEquals(listOf("Navigate", "Mark as Read", "Minimize", "Reopen", "Delete…"), window.contextMenu("Look here"))
         window.rebuiltBy { window.chooseFromContextMenu("Look here", "Reopen") }
         assertEquals("open", status(id))
         assertEquals("Open  1", window.rows().first())
@@ -228,7 +228,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         sample()
         val id = agent.addOnLine(14, "intent" to "fyi", "body" to "Look here")
         user.read(id)
-        assertEquals(listOf("Navigate", "Mark as Unread", "Resolve", "Delete…"), window.contextMenu("Look here"))
+        assertEquals(listOf("Navigate", "Mark as Unread", "Minimize", "Resolve", "Delete…"), window.contextMenu("Look here"))
 
         // WHEN - the user marks it unread
         window.rebuiltBy { window.chooseFromContextMenu("Look here", "Mark as Unread") }
@@ -236,7 +236,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         // THEN - it is new and the user's move again, as when it arrived, and the entry now reads Mark as Read
         assertEquals(1, user.thread(id).unreadByUserCount())
         assertEquals("✉ L14  Look here", window.rows().last())
-        assertEquals(listOf("Navigate", "Mark as Read", "Resolve", "Delete…"), window.contextMenu("Look here"))
+        assertEquals(listOf("Navigate", "Mark as Read", "Minimize", "Resolve", "Delete…"), window.contextMenu("Look here"))
 
         window.rebuiltBy { window.chooseFromContextMenu("Look here", "Mark as Read") }
         assertEquals(0, user.thread(id).unreadByUserCount())
@@ -246,7 +246,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         sample()
         user.comment(SAMPLE, 14, "Note to self")
 
-        assertEquals(listOf("Navigate", "Resolve", "Delete…"), window.contextMenu("Note to self"))
+        assertEquals(listOf("Navigate", "Minimize", "Resolve", "Delete…"), window.contextMenu("Note to self"))
     }
 
     fun testWithSeveralThreadsSelectedTheReadMarkActsOnAllOfThem() {
@@ -387,7 +387,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         window.select("first")
         window.selectAlso("second")
 
-        assertEquals(listOf("Navigate", "Mark as Read", "Resolve", "Delete…"), window.contextMenu("third"))
+        assertEquals(listOf("Navigate", "Mark as Read", "Minimize", "Resolve", "Delete…"), window.contextMenu("third"))
     }
 
     fun testRightClickingAFileRowInsideAThreadSelectionOffersTheFilesMenu() {
@@ -410,7 +410,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         window.selectAlso("Step two")
         window.selectAlso("tour  2")
 
-        assertEquals(listOf("Resolve Walkthrough"), window.contextMenu("tour  2"))
+        assertEquals(listOf("Minimize", "Resolve Walkthrough"), window.contextMenu("tour  2"))
     }
 
     fun testAMixedSelectionCountsOnlyOpenThreadsToResolveButAllToDelete() {
@@ -546,13 +546,13 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         assertEquals(listOf("Comment on File", "Mark as Read", "Minimize", "Delete 1 Thread(s)…"), window.contextMenu("Sample.kt"))
     }
 
-    fun testSectionAndProjectRowsHaveNoContextMenu() {
+    fun testSectionAndProjectRowsOfferMinimize() {
         sample()
         agent.add("body" to "project wide")
 
-        assertEquals(emptyList<String>(), window.contextMenu("Open"))
-        assertEquals(emptyList<String>(), window.contextMenu("Project  1"))
-        assertEquals(listOf("Navigate", "Mark as Read", "Resolve", "Delete…"), window.contextMenu("project wide"))
+        assertEquals(listOf("Minimize"), window.contextMenu("Open"))
+        assertEquals(listOf("Minimize"), window.contextMenu("Project  1"))
+        assertEquals(listOf("Navigate", "Mark as Read", "Minimize", "Resolve", "Delete…"), window.contextMenu("project wide"))
     }
 
     fun testTheTitleBarShowsWhoListensAndSubmitsTheRound() {
