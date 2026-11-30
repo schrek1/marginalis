@@ -126,6 +126,46 @@ String(true)
         """,
     ).toInt()
 
+    /** Puts the caret of the diff editor showing `after` on its 0-based `line`. */
+    fun putDiffCaret(after: String, line: Int) {
+        js(
+            EDITORS + """
+            var editor = diffEditorShowing(${lit(after)});
+            if (editor == null) throw 'no diff editor shows that text';
+            asUser(function () { editor.getCaretModel().moveToLogicalPosition(new com.intellij.openapi.editor.LogicalPosition($line, 0)); });
+            String(true)
+            """,
+        )
+    }
+
+    /** Shows the review's next file, as the diff's Next File arrow does: through the review's navigator. */
+    fun showNextFile() {
+        js(
+            REVIEW_DIFF + """
+            var viewer = selectedReviewViewer();
+            if (viewer == null) throw 'no review diff in front';
+            viewer.getNavigator().selectNext(false);
+            String(true)
+            """,
+        )
+    }
+
+    /** A Local Changes diff side by side: `other` on the left against the file's own document on the right. */
+    fun openLocalSideBySideDiff(file: String, other: String) {
+        js(
+            EDITORS + """
+            var factory = com.intellij.diff.DiffContentFactory.getInstance();
+            var request = new com.intellij.diff.requests.SimpleDiffRequest('Sandbox local diff',
+                factory.create(project, ${lit(other)}, projectFile(${lit(file)})), factory.create(project, projectFile(${lit(file)})), 'base', 'local');
+            var order = new java.util.ArrayList();
+            order.add('com.intellij.diff.tools.simple.SimpleDiffTool');
+            com.intellij.diff.impl.DiffSettingsHolder.DiffSettings.getSettings(com.intellij.diff.util.DiffPlaces.DEFAULT).setDiffToolsOrder(order);
+            com.intellij.diff.DiffManager.getInstance().showDiff(project, request);
+            String(true)
+            """,
+        )
+    }
+
     fun threadIdsOpenInFileTab(file: String): List<String> = SandboxUi.stringList(
         js(
             EDITORS + """

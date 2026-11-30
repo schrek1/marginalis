@@ -199,10 +199,10 @@ object ThreadInlayManager {
     }
 }
 
-class ShownThreads private constructor(val file: String, val lineOf: (CommentThread) -> Int?) {
+class ShownThreads private constructor(val file: String, val showsThreads: Boolean, val lineOf: (CommentThread) -> Int?) {
     companion object {
-        fun at(file: String, lineOf: (CommentThread) -> Int?) = ShownThreads(file, lineOf)
+        fun at(file: String, lineOf: (CommentThread) -> Int?) = ShownThreads(file, showsThreads = true, lineOf)
 
-        fun none(file: String) = ShownThreads(file) { null }
+        fun none(file: String) = ShownThreads(file, showsThreads = false) { null }
     }
 }
