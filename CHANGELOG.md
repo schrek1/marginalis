@@ -68,7 +68,8 @@ History before 0.1.19 lives in git tags.
 - Tidy the editor after a walkthrough in one go. Select several threads in
   the Margin tool window, right-click and choose Minimize: their panels
   close in every editor and only the gutter icons stay. The item is greyed
-  out when none of the selected threads is open.
+  out when none of the selected threads is open. A folder or file row
+  offers Minimize and Mark as Read for every thread beneath it.
 
 ## [0.2.11] - 2026-11-14
 
