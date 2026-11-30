@@ -273,7 +273,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         window.rebuiltBy { window.chooseFromContextMenu("second", "Mark as Unread") }
 
         // THEN - the menu spoke for both, and both are unread
-        assertEquals(listOf("Mark as Unread", "Minimize 1 Open Panel(s)", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), offered)
+        assertEquals(listOf("Mark as Unread", "Minimize", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), offered)
         assertEquals(listOf(1, 1), listOf(first, second).map { user.thread(it).unreadByUserCount() })
     }
 
@@ -309,7 +309,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
             window.selectAlso("third")
 
             // WHEN - the user minimizes the selection from the tree
-            window.chooseFromContextMenu("third", "Minimize 2 Open Panel(s)")
+            window.chooseFromContextMenu("third", "Minimize")
 
             // THEN - only the skipped second panel stays, and the split lost its panel too
             assertEquals(listOf(second), ThreadInlayManager.openThreadIds(editor))
@@ -337,7 +337,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
             window.selectAlso("beta note")
 
             // WHEN - the user minimizes the selection from the tree
-            window.chooseFromContextMenu("beta note", "Minimize 2 Open Panel(s)")
+            window.chooseFromContextMenu("beta note", "Minimize")
 
             // THEN - both files lost the selected panel, the unselected one stays
             assertEquals(listOf(kept), ThreadInlayManager.openThreadIds(alphaEditor))
@@ -351,7 +351,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
     private fun documentOf(path: String) =
         FileDocumentManager.getInstance().getDocument(myFixture.findFileInTempDir(path))!!
 
-    fun testMinimizeIsGreyedOutWhenNoSelectedThreadIsOpen() {
+    fun testMinimizeIsOfferedWhenNoSelectedThreadIsOpen() {
         // GIVEN - only the third thread's panel is open, the first two are selected
         sample()
         agent.addOnLine(3, "body" to "first")
@@ -360,8 +360,31 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         window.select("first")
         window.selectAlso("second")
 
-        // WHEN / THEN - the entry is there but cannot be chosen
-        assertFalse(window.isContextMenuItemEnabled("second", "Minimize Panels"))
+        // WHEN - the user opens the selection's menu
+        val enabled = window.isContextMenuItemEnabled("second", "Minimize")
+
+        // THEN - Minimize can be chosen anyway
+        assertTrue(enabled)
+        ThreadInlayManager.disposeAll()
+    }
+
+    fun testMinimizingASelectionSkipsPanelsThatAreAlreadyClosed() {
+        // GIVEN - the first panel is open, the second already closed, both selected; the third is open but not selected
+        sample()
+        val first = agent.addOnLine(3, "body" to "first")
+        agent.addOnLine(6, "body" to "second")
+        val third = agent.addOnLine(9, "body" to "third")
+        user.open(first)
+        val editor = user.editor()
+        ThreadInlayManager.open(project, editor, user.thread(third))
+        window.select("first")
+        window.selectAlso("second")
+
+        // WHEN - the user minimizes the selection
+        window.chooseFromContextMenu("second", "Minimize")
+
+        // THEN - the open selected panel closed, the unselected one stays
+        assertEquals(listOf(third), ThreadInlayManager.openThreadIds(editor))
         ThreadInlayManager.disposeAll()
     }
 
@@ -384,7 +407,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         window.selectAlso("second")
         window.selectAlso("Sample.kt")
 
-        assertEquals(listOf("Comment on File", "Mark as Read", "Minimize Panels", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("Sample.kt"))
+        assertEquals(listOf("Comment on File", "Mark as Read", "Minimize", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("Sample.kt"))
         assertEquals(listOf("Open  2", "src  2", "Sample.kt ✉2"), window.selectedPath())
     }
 
@@ -409,7 +432,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         window.select("first")
         window.selectAlso("done")
 
-        assertEquals(listOf("Mark as Read", "Minimize Panels", "Resolve 1 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("done"))
+        assertEquals(listOf("Mark as Read", "Minimize", "Resolve 1 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("done"))
     }
 
     fun testASelectionOfOnlyYourOwnThreadsOffersNoReadMark() {
@@ -419,7 +442,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         window.select("Note to self")
         window.selectAlso("Another note")
 
-        assertEquals(listOf("Minimize 2 Open Panel(s)", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("Another note"))
+        assertEquals(listOf("Minimize", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("Another note"))
     }
 
     fun testDeletingFromAThreadsContextMenuAsksFirst() {
@@ -456,7 +479,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         val done = agent.addOnLine(9, "body" to "done")
         agent.post("comment_resolve", "thread_id" to done)
 
-        assertEquals(listOf("Comment on File", "Mark as Read", "Minimize Panels", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("Sample.kt"))
+        assertEquals(listOf("Comment on File", "Mark as Read", "Minimize", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("Sample.kt"))
 
         window.chooseFromContextMenu("Sample.kt", "Comment on File")
         assertEquals("Sample.kt", openFile())
@@ -490,8 +513,8 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         agent.addOnLine(3, "body" to "first")
         agent.addOnLine(6, "body" to "second", file = "src/deeper/Other.kt")
 
-        assertEquals(listOf("Mark as Read", "Minimize Panels", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("src  2"))
-        assertEquals(listOf("Mark as Read", "Minimize Panels", "Resolve 1 Open Thread(s)…", "Delete 1 Thread(s)…"), window.contextMenu("deeper"))
+        assertEquals(listOf("Mark as Read", "Minimize", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("src  2"))
+        assertEquals(listOf("Mark as Read", "Minimize", "Resolve 1 Open Thread(s)…", "Delete 1 Thread(s)…"), window.contextMenu("deeper"))
 
         val asked = window.chooseFromContextMenu("src  2", "Delete 2 Thread(s)…", answer = YES)
 
@@ -512,7 +535,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
             .map { (file, thread) -> editors.createEditor(documentOf(file), project).also { ThreadInlayManager.open(project, it, user.thread(thread)) } }
         try {
             // WHEN - the user minimizes from the src folder's row
-            window.chooseFromContextMenu("src  2", "Minimize 2 Open Panel(s)")
+            window.chooseFromContextMenu("src  2", "Minimize")
 
             // THEN - both panels under src are closed, the one outside it stays
             assertEquals(listOf(emptyList(), emptyList(), listOf(outside)), opened.map(ThreadInlayManager::openThreadIds))
@@ -529,7 +552,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         window.toggleFolding("Resolved")
         window.toggleFolding("src", under = "Resolved")
 
-        assertEquals(listOf("Comment on File", "Mark as Read", "Minimize Panels", "Delete 1 Thread(s)…"), window.contextMenu("Sample.kt"))
+        assertEquals(listOf("Comment on File", "Mark as Read", "Minimize", "Delete 1 Thread(s)…"), window.contextMenu("Sample.kt"))
     }
 
     fun testSectionAndProjectRowsHaveNoContextMenu() {
