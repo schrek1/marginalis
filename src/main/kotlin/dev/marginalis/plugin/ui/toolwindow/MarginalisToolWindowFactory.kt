@@ -475,7 +475,7 @@ internal class MarginalisToolWindowPanel(private val project: Project) :
         })
         tree.addMouseListener(object : PopupHandler() {
             override fun invokePopup(comp: java.awt.Component, x: Int, y: Int) {
-                val path = tree.getPathForLocation(x, y) ?: return
+                val path = rowPathAt(y) ?: return
                 val node = path.lastPathComponent as? DefaultMutableTreeNode ?: return
                 if (!tree.isPathSelected(path)) tree.selectionPath = path
                 val selectedThreads = selectedThreads()
@@ -579,6 +579,13 @@ internal class MarginalisToolWindowPanel(private val project: Project) :
     private fun selectedThread(): CommentThread? {
         val node = tree.lastSelectedPathComponent as? DefaultMutableTreeNode ?: return null
         return (node.userObject as? NodeData.ThreadNode)?.thread
+    }
+
+    /** The row under `y` across the tree's full width; `getPathForLocation` misses the indent and the space after the text. */
+    private fun rowPathAt(y: Int): TreePath? {
+        val row = tree.getClosestRowForLocation(0, y)
+        val bounds = tree.getRowBounds(row) ?: return null
+        return if (y >= bounds.y && y < bounds.y + bounds.height) tree.getPathForRow(row) else null
     }
 
     /** The selected thread rows plus every thread under a selected file, folder or section row. */
