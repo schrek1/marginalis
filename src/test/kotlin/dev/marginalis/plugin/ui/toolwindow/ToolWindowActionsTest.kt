@@ -406,6 +406,22 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         assertEquals(listOf("Mark as Read", "Minimize", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), offered)
     }
 
+    fun testRightClickingTheEmptyPartOfASelectedRowOpensTheSelectionsMenu() {
+        // GIVEN - the file row and both its threads are selected
+        sample()
+        agent.addOnLine(3, "body" to "first")
+        agent.addOnLine(6, "body" to "second")
+        window.select("Sample.kt")
+        window.selectAlso("first")
+        window.selectAlso("second")
+
+        // WHEN - the user right-clicks a thread's row beyond its text
+        val offered = window.contextMenuRightOfText("first")
+
+        // THEN - the selection's menu opens as on the text itself
+        assertEquals(listOf("Mark as Read", "Minimize", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), offered)
+    }
+
     fun testMinimizingFromAFolderRowInsideASelectionClosesThePanelsOfTheWholeSelection() {
         // GIVEN - the src folder and a thread outside it are selected, each with an open panel; a third panel is not selected
         sample()

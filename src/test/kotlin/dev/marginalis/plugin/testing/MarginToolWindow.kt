@@ -462,6 +462,10 @@ class MarginToolWindow(private val project: Project, private val disposable: Dis
 
     fun contextMenu(text: String, under: String? = null): List<String> = showContextMenu(text, under)?.let(::items)?.map { it.text } ?: emptyList()
 
+    /** The context menu a right-click opens in the empty part of the row, right of its text. */
+    fun contextMenuRightOfText(text: String): List<String> =
+        showContextMenu(text, null, rightOfText = true)?.let(::items)?.map { it.text } ?: emptyList()
+
     fun chooseFromContextMenu(text: String, item: String, answer: Int? = null, under: String? = null): String {
         val menu = showContextMenu(text, under) ?: error("no context menu on '$text'")
         var asked = ""
@@ -485,8 +489,9 @@ class MarginToolWindow(private val project: Project, private val disposable: Dis
 
     private fun items(menu: JPopupMenu): List<JMenuItem> = menu.components.filterIsInstance<JMenuItem>()
 
-    private fun showContextMenu(text: String, under: String?): JPopupMenu? {
-        val at = center(rowOf(text, under))
+    private fun showContextMenu(text: String, under: String?, rightOfText: Boolean = false): JPopupMenu? {
+        val row = rowOf(text, under)
+        val at = center(row).apply { if (rightOfText) x = tree.getRowBounds(row).let { it.x + it.width + 40 } }
         val screen = object : JComponent() {
             override fun isShowing(): Boolean = true
             override fun getLocationOnScreen(): Point = Point(0, 0)
