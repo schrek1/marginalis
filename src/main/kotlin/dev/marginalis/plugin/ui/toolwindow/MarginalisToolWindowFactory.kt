@@ -644,13 +644,8 @@ internal class MarginalisToolWindowPanel(private val project: Project) :
         return menu
     }
 
-    private fun minimizeItem(threads: List<CommentThread>): JMenuItem {
-        val shown = threads.filter { ThreadInlayManager.isOpenInAnyEditor(project, it) }
-        return JMenuItem(if (shown.isEmpty()) "Minimize Panels" else "Minimize ${shown.size} Open Panel(s)").apply {
-            isEnabled = shown.isNotEmpty()
-            addActionListener { ThreadInlayManager.closeInEveryEditor(project, shown) }
-        }
-    }
+    private fun minimizeItem(threads: List<CommentThread>): JMenuItem =
+        JMenuItem("Minimize").apply { addActionListener { ThreadInlayManager.closeInEveryEditor(project, threads) } }
 
     private fun addResolveAndDeleteAll(menu: JPopupMenu, threads: List<CommentThread>) {
         val open = threads.filter { it.status !is ThreadStatus.Resolved }
