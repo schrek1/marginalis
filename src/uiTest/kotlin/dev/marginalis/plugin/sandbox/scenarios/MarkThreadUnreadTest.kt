@@ -39,7 +39,7 @@ class MarkThreadUnreadTest : SandboxScenario("mark_thread_unread") {
     @Order(2)
     fun aReadThreadOffersMarkAsUnread() = case("a_read_thread_offers_mark_as_unread") {
         val menu = ToolWindowUi.contextMenuOf(id("A"))
-        check("menu: a read thread offers Mark as Unread", menu == listOf("Navigate", "Mark as Unread", "Resolve", "Delete…"), menu)
+        check("menu: a read thread offers Mark as Unread", menu == listOf("Navigate", "Mark as Unread", "Minimize", "Resolve", "Delete…"), menu)
     }
 
     @Test
@@ -51,7 +51,7 @@ class MarkThreadUnreadTest : SandboxScenario("mark_thread_unread") {
         check("tree: A shows ✉ again", signal == "you", signal)
         check("store: A's latest agent message is unread", unreadByUser(id("A")) == 1, unreadByUser(id("A")))
         val menu = ToolWindowUi.contextMenuOf(id("A"))
-        check("menu: the entry now reads Mark as Read", menu == listOf("Navigate", "Mark as Read", "Resolve", "Delete…"), menu)
+        check("menu: the entry now reads Mark as Read", menu == listOf("Navigate", "Mark as Read", "Minimize", "Resolve", "Delete…"), menu)
     }
 
     @Test
@@ -70,7 +70,7 @@ class MarkThreadUnreadTest : SandboxScenario("mark_thread_unread") {
         val menu = ToolWindowUi.contextMenuOf(id("B"))
         check(
             "menu: two selected threads get one entry for both",
-            menu == listOf("Mark as Unread", "Minimize Panels", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"),
+            menu == listOf("Mark as Unread", "Minimize", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"),
             menu,
         )
         ToolWindowUi.selectThreads(id("A"), id("B"))
