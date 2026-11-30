@@ -601,6 +601,8 @@ internal class MarginalisToolWindowPanel(private val project: Project) :
                         addActionListener { FileLevelThreads.startDraft(project, data.path) }
                     })
                 }
+                markReadOrUnreadItem(threads)?.let(menu::add)
+                menu.add(minimizeItem(threads))
                 addResolveAndDeleteAll(menu, threads)
             }
             is NodeData.Section -> {

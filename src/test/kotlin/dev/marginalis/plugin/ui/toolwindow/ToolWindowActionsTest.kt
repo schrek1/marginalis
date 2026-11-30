@@ -375,7 +375,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         window.selectAlso("second")
         window.selectAlso("Sample.kt")
 
-        assertEquals(listOf("Comment on File", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("Sample.kt"))
+        assertEquals(listOf("Comment on File", "Mark as Read", "Minimize Panels", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("Sample.kt"))
         assertEquals(listOf("Open  2", "src  2", "Sample.kt ✉2"), window.selectedPath())
     }
 
@@ -447,7 +447,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         val done = agent.addOnLine(9, "body" to "done")
         agent.post("comment_resolve", "thread_id" to done)
 
-        assertEquals(listOf("Comment on File", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("Sample.kt"))
+        assertEquals(listOf("Comment on File", "Mark as Read", "Minimize Panels", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("Sample.kt"))
 
         window.chooseFromContextMenu("Sample.kt", "Comment on File")
         assertEquals("Sample.kt", openFile())
@@ -481,13 +481,36 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         agent.addOnLine(3, "body" to "first")
         agent.addOnLine(6, "body" to "second", file = "src/deeper/Other.kt")
 
-        assertEquals(listOf("Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("src  2"))
-        assertEquals(listOf("Resolve 1 Open Thread(s)…", "Delete 1 Thread(s)…"), window.contextMenu("deeper"))
+        assertEquals(listOf("Mark as Read", "Minimize Panels", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("src  2"))
+        assertEquals(listOf("Mark as Read", "Minimize Panels", "Resolve 1 Open Thread(s)…", "Delete 1 Thread(s)…"), window.contextMenu("deeper"))
 
         val asked = window.chooseFromContextMenu("src  2", "Delete 2 Thread(s)…", answer = YES)
 
         assertEquals("Delete 2 thread(s)? Unlike resolving, deletion keeps no record. This cannot be undone.", asked)
         assertEquals(emptyList<String>(), agent.ids())
+    }
+
+    fun testAFoldersContextMenuMinimizesEveryOpenPanelBeneathIt() {
+        // GIVEN - open panels in two files under src, and one in a file outside it
+        sample()
+        sample("src/deeper/Other.kt")
+        sample("docs/Notes.kt")
+        val inSample = agent.addOnLine(3, "body" to "sample note")
+        val inOther = agent.addOnLine(3, "body" to "other note", file = "src/deeper/Other.kt")
+        val outside = agent.addOnLine(3, "body" to "outside note", file = "docs/Notes.kt")
+        val editors = EditorFactory.getInstance()
+        val opened = listOf(SAMPLE to inSample, "src/deeper/Other.kt" to inOther, "docs/Notes.kt" to outside)
+            .map { (file, thread) -> editors.createEditor(documentOf(file), project).also { ThreadInlayManager.open(project, it, user.thread(thread)) } }
+        try {
+            // WHEN - the user minimizes from the src folder's row
+            window.chooseFromContextMenu("src  2", "Minimize 2 Open Panel(s)")
+
+            // THEN - both panels under src are closed, the one outside it stays
+            assertEquals(listOf(emptyList(), emptyList(), listOf(outside)), opened.map(ThreadInlayManager::openThreadIds))
+        } finally {
+            ThreadInlayManager.disposeAll()
+            opened.forEach(editors::releaseEditor)
+        }
     }
 
     fun testAResolvedFilesContextMenuOffersOnlyCommentingAndDeleting() {
@@ -497,7 +520,7 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         window.toggleFolding("Resolved")
         window.toggleFolding("src", under = "Resolved")
 
-        assertEquals(listOf("Comment on File", "Delete 1 Thread(s)…"), window.contextMenu("Sample.kt"))
+        assertEquals(listOf("Comment on File", "Mark as Read", "Minimize Panels", "Delete 1 Thread(s)…"), window.contextMenu("Sample.kt"))
     }
 
     fun testSectionAndProjectRowsHaveNoContextMenu() {
