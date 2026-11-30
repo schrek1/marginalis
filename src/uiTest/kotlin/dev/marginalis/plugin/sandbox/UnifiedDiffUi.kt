@@ -69,6 +69,29 @@ function threadIcons(editor) {
         )
     }
 
+    /** Puts the unified editor's caret on its 0-based `line`. */
+    fun putCaret(line: Int) {
+        js(
+            EDITORS + UNIFIED + """
+            var editor = unifiedDiffEditor();
+            asUser(function () { editor.getCaretModel().moveToLogicalPosition(new com.intellij.openapi.editor.LogicalPosition($line, 0)); });
+            String(true)
+            """,
+        )
+    }
+
+    /** Text of the unified editor's line holding the caret. */
+    fun caretLineText(): String = js(
+        EDITORS + UNIFIED + """
+        var editor = unifiedDiffEditor();
+        String(read(function () {
+            var document = editor.getDocument();
+            var line = editor.getCaretModel().getLogicalPosition().line;
+            return document.getText(new com.intellij.openapi.util.TextRange(document.getLineStartOffset(line), document.getLineEndOffset(line)));
+        }))
+        """,
+    )
+
     /** Text of each line carrying a thread gutter icon in the unified editor, top to bottom. */
     fun iconLineTexts(): List<String> = stringList(
         js(

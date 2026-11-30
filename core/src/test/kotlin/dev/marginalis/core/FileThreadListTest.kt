@@ -45,4 +45,21 @@ class FileThreadListTest {
         assertEquals(onLine5 to onLine9, fromLine6)
         assertEquals(null to null, pastTheEnds)
     }
+
+    @Test
+    fun `steps by the lines a diff shows the threads at, skipping threads the diff does not show`() {
+        // GIVEN - threads on file lines 3, 5 and 9; the diff shows them 10 lines lower and has no line for line 5
+        val onLine3 = CommentThread(file = "a.py", line = 3, anchorText = "x")
+        val onLine5 = CommentThread(file = "a.py", line = 5, anchorText = "x")
+        val onLine9 = CommentThread(file = "a.py", line = 9, anchorText = "x")
+        val threads = listOf(onLine3, onLine5, onLine9)
+        val diffLineOf = { thread: CommentThread -> if (thread === onLine5) null else thread.line?.plus(10) }
+
+        // WHEN - stepping both ways from a diff caret on line 14, which is file line 4
+        val fromDiffLine14 = FileThreadList.previous(threads, "a.py", 14, diffLineOf) to
+            FileThreadList.next(threads, "a.py", 14, diffLineOf)
+
+        // THEN - the neighbours by diff line, the thread missing from the diff skipped
+        assertEquals(onLine3 to onLine9, fromDiffLine14)
+    }
 }

@@ -5,7 +5,6 @@ import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
-import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.Constraints
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.Presentation
@@ -27,10 +26,11 @@ import javax.swing.JPanel
 /** The tab row's one Marginalis control: the file's thread list and its Previous / Next arrows inside one pill. */
 class FileThreadsTabRowAction : AnAction(), CustomComponentAction {
 
-    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+    // A diff tab's file is read from its viewer, which lives on the EDT.
+    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
 
     override fun update(e: AnActionEvent) {
-        e.presentation.isEnabledAndVisible = FileThreadsAction.threadsOf(e.project, e.getData(CommonDataKeys.VIRTUAL_FILE)).isNotEmpty()
+        e.presentation.isEnabledAndVisible = TabFile.of(e)?.threads.orEmpty().isNotEmpty()
     }
 
     override fun actionPerformed(e: AnActionEvent) = Unit

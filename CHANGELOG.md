@@ -57,6 +57,11 @@ History before 0.1.19 lives in git tags.
   thread above or below the caret, in line order, and open it. They
   stop at the first and the last one, and you can give them shortcuts
   through Find Action.
+- The button and its arrows work in diffs too. Open a commit, a pull
+  request or your local changes as a diff, and the tab row counts the
+  threads of the file the diff shows; the arrows and the list take you to
+  a thread right there in the diff, at its line, side by side or unified.
+  Move on to the next file of the diff and the count follows.
 - A diff of your local changes in Unified view shows the thread icons
   in its gutter, as the side-by-side view does, and clicking one opens
   the thread there.
