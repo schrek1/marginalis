@@ -69,7 +69,9 @@ History before 0.1.19 lives in git tags.
   the Margin tool window, right-click and choose Minimize: their panels
   close in every editor and only the gutter icons stay; panels already
   closed are skipped. Every row offers Minimize, for the thread or every
-  thread beneath it; folder and file rows also offer Mark as Read.
+  thread beneath it; folder and file rows also offer Mark as Read. A
+  right-click anywhere in a selection keeps it, and a selected folder or
+  file counts every thread beneath it.
 
 ## [0.2.11] - 2026-11-14
 
