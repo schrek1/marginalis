@@ -390,16 +390,48 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         assertEquals(listOf("Navigate", "Mark as Read", "Minimize", "Resolve", "Delete…"), window.contextMenu("third"))
     }
 
-    fun testRightClickingAFileRowInsideAThreadSelectionOffersTheFilesMenu() {
+    fun testRightClickingAFileRowInsideASelectionActsOnEveryThreadInTheSelection() {
+        // GIVEN - the file row and both its threads are selected
         sample()
         agent.addOnLine(3, "body" to "first")
         agent.addOnLine(6, "body" to "second")
-        window.select("first")
+        window.select("Sample.kt")
+        window.selectAlso("first")
         window.selectAlso("second")
-        window.selectAlso("Sample.kt")
 
-        assertEquals(listOf("Comment on File", "Mark as Read", "Minimize", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), window.contextMenu("Sample.kt"))
-        assertEquals(listOf("Open  2", "src  2", "Sample.kt ✉2"), window.selectedPath())
+        // WHEN - the user right-clicks the file row
+        val offered = window.contextMenu("Sample.kt")
+
+        // THEN - the menu speaks for the two threads once each, not for the file alone
+        assertEquals(listOf("Mark as Read", "Minimize", "Resolve 2 Open Thread(s)…", "Delete 2 Thread(s)…"), offered)
+    }
+
+    fun testMinimizingFromAFolderRowInsideASelectionClosesThePanelsOfTheWholeSelection() {
+        // GIVEN - the src folder and a thread outside it are selected, each with an open panel; a third panel is not selected
+        sample()
+        sample("docs/Notes.kt")
+        val inSrc = agent.addOnLine(3, "body" to "src note")
+        val inDocs = agent.addOnLine(3, "body" to "docs note", file = "docs/Notes.kt")
+        val unselected = agent.addOnLine(6, "body" to "kept note", file = "docs/Notes.kt")
+        val editors = EditorFactory.getInstance()
+        val srcEditor = editors.createEditor(documentOf(SAMPLE), project)
+        val docsEditor = editors.createEditor(documentOf("docs/Notes.kt"), project)
+        try {
+            ThreadInlayManager.open(project, srcEditor, user.thread(inSrc))
+            listOf(inDocs, unselected).forEach { ThreadInlayManager.open(project, docsEditor, user.thread(it)) }
+            window.select("src  1")
+            window.selectAlso("docs note")
+
+            // WHEN - the user minimizes from the folder row
+            window.chooseFromContextMenu("src  1", "Minimize")
+
+            // THEN - the folder's panel and the selected docs panel closed, the unselected one stays
+            assertEquals(emptyList<String>(), ThreadInlayManager.openThreadIds(srcEditor))
+            assertEquals(listOf(unselected), ThreadInlayManager.openThreadIds(docsEditor))
+        } finally {
+            ThreadInlayManager.disposeAll()
+            listOf(srcEditor, docsEditor).forEach(editors::releaseEditor)
+        }
     }
 
     fun testRightClickingAWalkthroughHeaderInsideASelectionStillOffersResolveWalkthrough() {

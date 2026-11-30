@@ -468,10 +468,11 @@ internal class MarginalisToolWindowPanel(private val project: Project) :
             override fun invokePopup(comp: java.awt.Component, x: Int, y: Int) {
                 val path = tree.getPathForLocation(x, y) ?: return
                 val node = path.lastPathComponent as? DefaultMutableTreeNode ?: return
-                val clickedASelectedThread = node.userObject is NodeData.ThreadNode && tree.isPathSelected(path)
-                if (!clickedASelectedThread) tree.selectionPath = path
+                if (!tree.isPathSelected(path)) tree.selectionPath = path
                 val selectedThreads = selectedThreads()
-                val menu = if (selectedThreads.size > 1) severalThreadsMenu(selectedThreads) else buildContextMenu(node)
+                // A section header keeps its own menu: it already acts on everything beneath it, Resolve Walkthrough included.
+                val actsOnSelection = node.userObject !is NodeData.Section && tree.selectionCount > 1 && selectedThreads.size > 1
+                val menu = if (actsOnSelection) severalThreadsMenu(selectedThreads) else buildContextMenu(node)
                 menu?.show(comp, x, y)
             }
         })
@@ -557,9 +558,11 @@ internal class MarginalisToolWindowPanel(private val project: Project) :
         return (node.userObject as? NodeData.ThreadNode)?.thread
     }
 
+    /** The selected thread rows plus every thread under a selected file, folder or section row. */
     private fun selectedThreads(): List<CommentThread> =
         tree.selectionPaths.orEmpty()
-            .mapNotNull { ((it.lastPathComponent as? DefaultMutableTreeNode)?.userObject as? NodeData.ThreadNode)?.thread }
+            .mapNotNull { it.lastPathComponent as? DefaultMutableTreeNode }
+            .flatMap(::threadsUnder)
             .distinctBy { it.id }
 
     private fun threadsUnder(node: DefaultMutableTreeNode): List<CommentThread> =
