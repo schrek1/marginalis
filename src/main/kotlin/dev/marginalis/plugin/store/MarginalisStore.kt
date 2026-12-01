@@ -40,10 +40,23 @@ class MarginalisStore(private val project: Project) : Disposable {
 
     private val savePending = AtomicBoolean()
 
+    // Until the startup has read the saved file, this store is empty, and saving it would wipe that file.
+    @Volatile
+    private var loaded = false
+
+    fun markLoaded() {
+        loaded = true
+        if (threads.all().isNotEmpty()) scheduleSave()
+    }
+
+    fun saveNow() {
+        if (loaded) MarginalisPersistence.save(project, snapshot())
+    }
+
     fun scheduleSave() {
         if (!savePending.compareAndSet(false, true)) return
         AppExecutorUtil.getAppScheduledExecutorService().schedule(
-            { if (savePending.getAndSet(false) && !project.isDisposed) MarginalisPersistence.save(project, snapshot()) },
+            { if (savePending.getAndSet(false) && !project.isDisposed) saveNow() },
             SAVE_COALESCING_MILLIS, TimeUnit.MILLISECONDS,
         )
     }
@@ -140,7 +153,7 @@ class MarginalisStore(private val project: Project) : Disposable {
 
     override fun dispose() {
         handBack.close()
-        if (savePending.getAndSet(false)) MarginalisPersistence.save(project, snapshot())
+        if (savePending.getAndSet(false)) saveNow()
     }
 
     // Deliberately not persisted: a draft is a thought in progress, not a record.

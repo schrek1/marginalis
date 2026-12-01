@@ -44,13 +44,16 @@ class MarginalisStartup : ProjectActivity {
         store.handBack.restore(loaded.handedBackAt)
         store.threads.restoreDeletedRelays(loaded.deletedRelays)
         val persisted = loaded.threads
-        if (persisted.isNotEmpty()) {
+        if (persisted.isEmpty()) {
+            store.markLoaded()
+        } else {
             ApplicationManager.getApplication().invokeLater {
                 if (project.isDisposed) return@invokeLater
                 for (thread in persisted) {
                     rehydrate(project, thread)
                     store.rehydrate(thread)
                 }
+                store.markLoaded()
                 // Attach assigns solo icons; group shared lines per file.
                 val files = persisted.mapNotNull { it.file }.distinct()
                 files.forEach { MarginalisMarkers.refreshIcons(project, it) }

@@ -72,6 +72,9 @@ History before 0.1.19 lives in git tags.
   thread beneath it; folder and file rows also offer Mark as Read. A
   right-click anywhere in a selection keeps it, and a selected folder or
   file counts every thread beneath it.
+- Your threads stay put when the IDE switches Marginalis off right after
+  opening a project, as Settings Sync can do on startup. Before, the
+  saved threads of that project were wiped.
 
 ## [0.2.11] - 2026-11-14
 
