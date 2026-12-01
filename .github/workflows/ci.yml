@@ -118,8 +118,11 @@ jobs:
         run: xvfb-run -a ./gradlew build --console=plain
       - name: Cache what only the e2e shards resolve
         # The e2e shards restore this job's cache read-only, and the build above never resolves the sandbox's Remote
-        # Robot server: without this, every shard asks Maven Central for it first (it is not there) and gets a 429.
-        run: ./gradlew dependencies --configuration sandboxRobotServer --console=plain -q > /dev/null
+        # Robot server or the UI tests' own classpath (ide-starter, JUnit): without this, every shard asks Maven
+        # Central for them and gets a 429.
+        run: |
+          ./gradlew dependencies --configuration sandboxRobotServer --console=plain -q > /dev/null
+          ./gradlew warmUiTestClasspath --console=plain
       - name: Tests of the CI scripts
         run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
       - uses: actions/upload-artifact@v7
