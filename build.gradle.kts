@@ -428,6 +428,13 @@ dependencies {
     sandboxRobotServer("com.intellij.remoterobot:robot-server-plugin:$remoteRobotVersion@zip")
 }
 
+tasks.register("warmUiTestClasspath") {
+    description = "Downloads the e2e shards' dependencies (ide-starter, JUnit, ...) so CI's test job caches them."
+    group = "verification"
+    inputs.files(configurations.named("uiTestCompileClasspath"), configurations.named("uiTestRuntimeClasspath"))
+    doLast { }
+}
+
 val sandboxPrebuilt = tasks.register<Sync>("sandboxPrebuilt") {
     description = "Gathers the plugins the sandboxes start with: the distribution zip, plus Remote Robot's server."
     group = "verification"
