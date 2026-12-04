@@ -55,6 +55,11 @@ class UpdatingThePluginTest : SandboxScenario("updating_the_plugin") {
         val installed = checkNotNull(Sandbox.prebuiltPlugin) { "the update needs the prebuilt plugin (`./gradlew sandboxPrebuilt`, Docker)" }
         val update = Sandbox.runtime.resolve("updates").resolve("marginalis-next.zip")
         val nextVersion = PluginUpdate.nextVersion(installed, update)
+        // The platform's recent-files history keeps every file icon it records, and a file the user returns to is
+        // recorded with its last painted icon, the turn badge included.
+        SandboxUi.paintFileIcon(GREETING)
+        SandboxUi.openInEditor(OTHER_FILE)
+        SandboxUi.openInEditor(GREETING)
         SandboxUi.rememberPluginLoader()
         val updateStarted = SandboxUi.ideLogClock()
 
@@ -113,5 +118,6 @@ class UpdatingThePluginTest : SandboxScenario("updating_the_plugin") {
 
     private companion object {
         const val GREETING = "src/greeting.py"
+        const val OTHER_FILE = "src/order_status.py"
     }
 }

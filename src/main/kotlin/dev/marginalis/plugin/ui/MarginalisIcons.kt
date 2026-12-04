@@ -37,7 +37,7 @@ object MarginalisIcons {
         ThreadSignal.AGREED to load("turnAgreed"),
         ThreadSignal.AGENT_ON_IT to load("turnWorking"),
     )
-    private val turnBadges = mapOf(Turn.USER_OWES to load("turnYouBadge"), Turn.AGENT_OWES to load("turnAgentBadge"))
+    private val turnBadges = mapOf(Turn.USER_OWES to loadByUrl("turnYouBadge"), Turn.AGENT_OWES to loadByUrl("turnAgentBadge"))
     private val signalGap = EmptyIcon.create(3, 16)
     private val noSignal = EmptyIcon.create(16)
     private val markWithSignal = ConcurrentHashMap<Pair<Icon, ThreadSignal?>, Icon>()
@@ -45,9 +45,7 @@ object MarginalisIcons {
 
     val Brand = load("marginalisToolWindow")
 
-    // The platform's recent-files history keeps a file's icon after an unload; an icon built from a URL names no class
-    // loader, while one loaded by path pins ours.
-    val MarginTab: Icon = IconLoader.findIcon(checkNotNull(MarginalisIcons::class.java.getResource("/icons/marginalisToolWindow.svg")))!!
+    val MarginTab: Icon = loadByUrl("marginalisToolWindow")
     private val toolWindowBadged = mapOf(
         StripeBadge.BLOCKER to BadgeIconSupplier(Brand).getErrorIcon(true),
         StripeBadge.AWAITING_YOU to badged(Brand, turnBadges.getValue(Turn.USER_OWES)),
@@ -115,4 +113,9 @@ object MarginalisIcons {
     private const val STRIPE_BOX = 20f
 
     private fun load(name: String): Icon = IconLoader.getIcon("/icons/$name.svg", MarginalisIcons::class.java)
+
+    // For icons that end up in file icons: the platform's recent-files history keeps those after an unload, and an icon
+    // built from a URL names no class loader, while one loaded by path pins ours.
+    private fun loadByUrl(name: String): Icon =
+        IconLoader.findIcon(checkNotNull(MarginalisIcons::class.java.getResource("/icons/$name.svg")))!!
 }

@@ -174,6 +174,20 @@ function projectTab() { return pluginLoader.loadClass('dev.marginalis.plugin.ui.
         check(shown.get("front").asBoolean && shown.get("editors").asInt > 0) { "$file in front with its editor: not within 60s, last $shown" }
     }
 
+    /**
+     * Paints [file]'s icon, as an editor tab or the project view does: a file icon stays deferred until something paints
+     * it, and only a painted one carries the plugin's badge into the platform's icon caches.
+     */
+    fun paintFileIcon(file: String) {
+        js(
+            EDITORS + """
+            var icon = com.intellij.util.IconUtil.getIcon(projectFile('$file'), 0, project);
+            if (icon instanceof com.intellij.ui.DeferredIcon) read(function () { return icon.evaluate(); });
+            String(true)
+            """,
+        )
+    }
+
     private fun frontEditorState(file: String): JsonObject = obj(
         js(
             EDITORS +
