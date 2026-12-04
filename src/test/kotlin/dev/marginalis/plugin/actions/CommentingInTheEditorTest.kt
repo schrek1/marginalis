@@ -217,11 +217,11 @@ class CommentingInTheEditorTest : HttpContractTestCase() {
         }
     }
 
-    fun testCommentingOnAFileOutsideTheProjectDoesNothing() {
+    fun testCommentingOnAFileOutsideTheProjectIsNotOfferedAndDoesNothing() {
         sample()
         val outside = LightVirtualFile("Loose.kt", "val x = 1\n")
         val editor = FileEditorManager.getInstance(project).openTextEditor(OpenFileDescriptor(project, outside), true)!!
-        assertTrue(user.isOffered(addComment, editor))
+        assertFalse(user.isOffered(addComment, editor))
 
         user.invoke(addComment, editor)
         user.invoke(commentOnFile, editor)
