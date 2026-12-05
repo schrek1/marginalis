@@ -58,6 +58,7 @@
                 icon="/icons/mark_line_none.svg"
                 description="Start a margin thread on the current line — or on the selected text — for the agent to pick up">
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="Diff.EditorPopupMenu" anchor="last"/>
             <!-- alt shift M: the ctrl-alt row is refactoring territory on the
                  default keymap (ctrl alt M = Extract Method) and meta shift M
                  was taken in real use — operator-picked replacement. -->

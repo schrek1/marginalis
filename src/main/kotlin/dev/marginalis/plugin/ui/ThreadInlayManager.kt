@@ -2,6 +2,7 @@ package dev.marginalis.plugin.ui
 
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.Inlay
@@ -60,11 +61,12 @@ object ThreadInlayManager {
     private fun editorsOf(project: Project): List<Editor> =
         EditorFactory.getInstance().allEditors.filter { it.project == project }
 
-    fun openDraft(project: Project, editor: Editor, thread: CommentThread) {
+    /** @param markerDocument the file's document the thread anchors to; a review diff editor shows a copy of it */
+    fun openDraft(project: Project, editor: Editor, thread: CommentThread, markerDocument: Document = editor.document) {
         openPanel(project, editor, thread) {
             val store = MarginalisStore.getInstance(project)
             if (store.threads.byId(thread.id) == null) {
-                MarginalisMarkers.attach(project, thread, editor.document)
+                MarginalisMarkers.attach(project, thread, markerDocument)
                 store.threads.add(thread)
             }
         }

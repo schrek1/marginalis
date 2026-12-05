@@ -19,6 +19,12 @@ History before 0.1.19 lives in git tags.
 
 ### Added
 
+- Start a thread right from a merge-request or pull-request review diff:
+  select the code you don't get, press Alt+Shift+M (or pick Add
+  Marginalis Comment from the diff's context menu), and the draft opens
+  in the diff. On removed code, the draft quotes the removed lines. The
+  thread sits on your working copy, so when that code isn't there yet,
+  the IDE asks you to check out the branch first.
 - A comment on a selection over several lines now covers the whole block: the agent reads every selected line, and a bar in the gutter marks the lines the thread is about.
 - Navigate › Select In › Marginalis finds the thread on the caret's line
   in the tool window, from a file or a review diff, and the file when the
