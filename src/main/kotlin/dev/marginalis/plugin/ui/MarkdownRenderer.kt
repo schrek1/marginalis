@@ -25,6 +25,7 @@ import dev.marginalis.core.HtmlSanitizer
 import dev.marginalis.core.Parsed
 import dev.marginalis.core.Reference
 import dev.marginalis.core.Resolution
+import dev.marginalis.plugin.settings.MarginalisSettings
 import dev.marginalis.plugin.store.MarginalisStore
 import org.intellij.markdown.ExperimentalApi
 import org.intellij.markdown.IElementType
@@ -422,10 +423,15 @@ object MarkdownRenderer {
                     ),
                 ),
             )
+            editor.settings.isUseSoftWraps = wraps
         }
         field.border = JBUI.Borders.customLine(JBColor.border(), 1)
+        // Held at the prose's width, a wrapping field leaves its pane nothing to scroll.
+        if (wraps) field.setPreferredWidth(wrapWidth - indent)
         return scrollingSideways(field, wrapWidth, indent)
     }
+
+    private val wraps: Boolean get() = MarginalisSettings.getInstance().state.wrapLongCodeLines
 
     /** The field keeps its natural width and scrolls sideways once that is wider than the prose wraps. */
     private fun scrollingSideways(field: EditorTextField, wrapWidth: Int, indent: Int): JComponent {

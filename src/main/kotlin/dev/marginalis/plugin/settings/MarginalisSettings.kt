@@ -67,6 +67,8 @@ class MarginalisSettings : PersistentStateComponent<MarginalisSettings.State> {
         var askForSummaryLine: Boolean = true
 
         var keepStepsInReviewAcrossFiles: Boolean = true
+
+        var wrapLongCodeLines: Boolean = false
     }
 
     @Tag("person")

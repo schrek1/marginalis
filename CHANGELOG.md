@@ -26,6 +26,9 @@ History before 0.1.19 lives in git tags.
 
 ### Added
 
+- Prefer to see a whole code line at once? Settings › Marginalis › Wrap
+  long code lines in messages wraps them inside the thread panel instead
+  of scrolling sideways. Off by default.
 - Start a thread right from a merge-request or pull-request review diff:
   select the code you don't get, press Alt+Shift+M (or pick Add
   Marginalis Comment from the diff's context menu), and the draft opens
