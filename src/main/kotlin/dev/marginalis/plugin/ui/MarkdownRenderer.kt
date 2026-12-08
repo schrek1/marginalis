@@ -60,7 +60,7 @@ import javax.swing.text.html.StyleSheet
 /**
  * GitHub-flavoured, with images as placeholders and raw HTML reduced to
  * what the Markdown itself produces: each extra construct carries its own
- * Swing sizing tax. A top-level table and a fenced code block each pay it
+ * Swing sizing tax. A top-level table and every code block each pay it
  * in their own pane at natural width, scrolling sideways, so the prose
  * around them keeps wrapping.
  */
@@ -89,28 +89,70 @@ object MarkdownRenderer {
 
     private class Prose(val markdown: String, val afterBlock: Boolean = false, val beforeBlock: Boolean = false)
 
+    /** A block Swing cannot fit to the prose width, so it gets a pane of its own. */
+    private class WideBlock(val range: IntRange, val pane: () -> JComponent)
+
     private fun addProse(box: JComponent, project: Project, prose: Prose, wrapWidth: Int) {
+        val markdown = prose.markdown
+        val tree = parse(markdown)
+        val tables = topLevelTables(tree).map { table -> WideBlock(table) { tablePane(project, markdown.substring(table), wrapWidth) } }
+        val wideBlocks = (tables + codeLeftInProse(project, tree, markdown, wrapWidth)).sortedBy { it.range.first }
         var consumedUpTo = 0
-        var afterTable = false
-        for (table in topLevelTables(prose.markdown)) {
-            val textBefore = Prose(prose.markdown.substring(consumedUpTo, table.first), afterTable || prose.afterBlock, beforeBlock = true)
+        var afterWideBlock = false
+        for (block in wideBlocks) {
+            val textBefore = Prose(markdown.substring(consumedUpTo, block.range.first), afterWideBlock || prose.afterBlock, beforeBlock = true)
             addHtmlPane(box, project, textBefore, wrapWidth)
             box.add(Box.createVerticalStrut(JBUI.scale(4)))
-            box.add(tablePane(project, prose.markdown.substring(table), wrapWidth))
+            box.add(block.pane())
             box.add(Box.createVerticalStrut(JBUI.scale(4)))
-            consumedUpTo = table.last + 1
-            afterTable = true
+            consumedUpTo = block.range.last + 1
+            afterWideBlock = true
         }
-        addHtmlPane(box, project, Prose(prose.markdown.substring(consumedUpTo), afterTable || prose.afterBlock, prose.beforeBlock), wrapWidth)
+        addHtmlPane(box, project, Prose(markdown.substring(consumedUpTo), afterWideBlock || prose.afterBlock, prose.beforeBlock), wrapWidth)
     }
+
+    // Swing never wraps a <pre>: one left in the prose holds every paragraph of its pane at the code's width.
+    // Top-level fences are split off before the prose is parsed; these are the rest.
+    private fun codeLeftInProse(project: Project, node: ASTNode, markdown: String, wrapWidth: Int): List<WideBlock> = when {
+        node.type == MarkdownElementTypes.CODE_BLOCK || node.isClosedFence() -> {
+            val indent = JBUI.scale(16) * generateSequence(node.parent) { it.parent }.count { it.type in CONTAINERS }
+            val code = codeOf(node, markdown)
+            val language = node.children.firstOrNull { it.type == MarkdownTokenTypes.FENCE_LANG }
+                ?.let { markdown.substring(it.startOffset, it.endOffset).trim().substringBefore(' ') }
+            listOf(WideBlock(node.startOffset until node.endOffset) { codeBlock(project, language, code, wrapWidth, indent) })
+        }
+        else -> node.children.flatMap { codeLeftInProse(project, it, markdown, wrapWidth) }
+    }
+
+    private val CONTAINERS = setOf(MarkdownElementTypes.BLOCK_QUOTE, MarkdownElementTypes.LIST_ITEM)
+    private const val CODE_BLOCK_INDENT = "    "
+
+    // An unclosed fence is still prose, as at the top level.
+    private fun ASTNode.isClosedFence() =
+        type == MarkdownElementTypes.CODE_FENCE && children.any { it.type == MarkdownTokenTypes.CODE_FENCE_END }
+
+    /** The code's own lines, without the quote markers and list indentation the parser keeps as separate tokens. */
+    private fun codeOf(node: ASTNode, markdown: String): String =
+        node.children.joinToString("") { token ->
+            val text = markdown.substring(token.startOffset, token.endOffset)
+            when (token.type) {
+                MarkdownTokenTypes.CODE_FENCE_CONTENT -> text
+                MarkdownTokenTypes.CODE_LINE -> text.removePrefix(CODE_BLOCK_INDENT)
+                MarkdownTokenTypes.EOL -> "\n"
+                else -> ""
+            }
+        }
+            // The line break after the opening fence is not the code's.
+            .let { if (node.type == MarkdownElementTypes.CODE_FENCE) it.removePrefix("\n") else it }
+            .trimEnd('\n')
 
     private fun addHtmlPane(box: JComponent, project: Project, prose: Prose, wrapWidth: Int) {
         val html = toHtml(prose)
         if (html.isNotBlank()) box.add(htmlPane(project, html, wrapWidth))
     }
 
-    private fun topLevelTables(markdown: String): List<IntRange> =
-        parse(markdown).children
+    private fun topLevelTables(tree: ASTNode): List<IntRange> =
+        tree.children
             .filter { it.type == GFMElementTypes.TABLE }
             .map { it.startOffset until it.endOffset }
 
@@ -368,7 +410,7 @@ object MarkdownRenderer {
             .show((click.inputEvent as? MouseEvent)?.let(::RelativePoint) ?: RelativePoint.getCenterOf(source), Balloon.Position.above)
     }
 
-    private fun codeBlock(project: Project, language: String?, code: String, wrapWidth: Int): JComponent {
+    private fun codeBlock(project: Project, language: String?, code: String, wrapWidth: Int, indent: Int = 0): JComponent {
         val document = EditorFactory.getInstance().createDocument(code)
         val field = EditorTextField(document, project, CodeFenceFileTypes.of(language), true, false)
         field.addSettingsProvider { editor ->
@@ -382,22 +424,23 @@ object MarkdownRenderer {
             )
         }
         field.border = JBUI.Borders.customLine(JBColor.border(), 1)
-        return scrollingSideways(field, wrapWidth)
+        return scrollingSideways(field, wrapWidth, indent)
     }
 
     /** The field keeps its natural width and scrolls sideways once that is wider than the prose wraps. */
-    private fun scrollingSideways(field: EditorTextField, wrapWidth: Int): JComponent {
+    private fun scrollingSideways(field: EditorTextField, wrapWidth: Int, indent: Int): JComponent {
+        val codeWidth = wrapWidth - indent
         // Sized on demand: the field measures its code only once its editor exists.
         val scroll = object : JBScrollPane(field, ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED) {
             override fun getPreferredSize(): Dimension {
                 val natural = field.preferredSize
-                val scrollbar = if (natural.width > wrapWidth) horizontalScrollBar.preferredSize.height else 0
-                return Dimension(minOf(natural.width, wrapWidth), natural.height + scrollbar)
+                val scrollbar = if (natural.width > codeWidth) horizontalScrollBar.preferredSize.height else 0
+                return Dimension(indent + minOf(natural.width, codeWidth), natural.height + scrollbar)
             }
 
             override fun getMaximumSize(): Dimension = preferredSize
         }
-        scroll.border = JBUI.Borders.empty()
+        scroll.border = JBUI.Borders.emptyLeft(indent)
         scroll.isOpaque = false
         scroll.viewport.isOpaque = false
         scroll.alignmentX = Component.LEFT_ALIGNMENT
