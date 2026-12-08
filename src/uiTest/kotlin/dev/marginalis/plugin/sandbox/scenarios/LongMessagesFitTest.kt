@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.Test
 
 /**
- * Messages wider than the thread panel stay readable to their end: a code block with long lines scrolls sideways in a
- * pane of its own, and long prose (a quote, a nested list item) wraps inside the panel.
+ * Messages wider than the thread panel stay readable to their end: a code block with long lines, on its own or inside a
+ * quote, scrolls sideways in a pane of its own, and long prose (a quote, a nested list item) wraps inside the panel.
  */
 class LongMessagesFitTest : SandboxScenario("long_messages_fit") {
 
@@ -42,6 +42,26 @@ class LongMessagesFitTest : SandboxScenario("long_messages_fit") {
             prose,
         )
         SandboxUi.screenshotThread(thread, shots.resolve("long-prose.png"))
+    }
+
+    @Test
+    @Order(3)
+    fun quotedCodeBlock() = case("quoted_code_block") {
+        val thread = Agent.agentStartsProjectThread(
+            "Draft for the review:\n\n> $LONG_SENTENCE\n>\n> ```\n> $LONG_CODE_LINE\n> ```\n>\n> $LONG_SENTENCE",
+        )
+        val fit = laidOut(thread) { fit -> fit.prose.isNotEmpty() }
+        check(
+            "the prose around a code block in a quote wraps inside the panel",
+            fit.prose.all { pane -> pane.textEnd <= pane.width && pane.right <= pane.panelWidth },
+            fit.prose,
+        )
+        check(
+            "a code block in a quote scrolls sideways in its own pane",
+            fit.code != null && fit.code.inOwnPane && fit.code.right <= fit.code.panelWidth && fit.code.reachableWidth >= fit.code.naturalWidth,
+            fit.code,
+        )
+        SandboxUi.screenshotThread(thread, shots.resolve("quoted-code-block.png"))
     }
 
     private data class CodeFit(

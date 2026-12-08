@@ -20,6 +20,9 @@ History before 0.1.19 lives in git tags.
   short `if` shown on one line) opens from its gutter icon again: the
   panel shows right under the joined line, and your folds stay as they
   are.
+- A message with code inside a quote or a list stays readable: the code
+  scrolls sideways in its own box, and the text around it wraps to the
+  panel instead of running past its edge.
 
 ### Added
 

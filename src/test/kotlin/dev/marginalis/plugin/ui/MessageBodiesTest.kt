@@ -5,6 +5,10 @@ import com.intellij.util.ui.UIUtil
 import dev.marginalis.plugin.testing.Browser
 import dev.marginalis.plugin.testing.RenderedBody
 import dev.marginalis.plugin.transport.HttpContractTestCase
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import java.awt.Container
 import javax.swing.JScrollPane
 import javax.swing.text.DefaultCaret
@@ -83,6 +87,38 @@ class MessageBodiesTest : HttpContractTestCase() {
             scroll.viewport.viewSize.width > scroll.viewport.extentSize.width,
         )
         assertEquals(code.preferredSize.width, scroll.viewport.viewSize.width)
+    }
+
+    fun testCodeInAQuoteScrollsInItsOwnPaneWhileTheQuoteAroundItWraps() {
+        val body = laidOutBody("Intro.\n\n> $LONG_PROSE\n>\n> ```sh\n> $LONG_CODE\n>   indented\n> ```\n>\n> Closing $LONG_PROSE")
+
+        body.codeBlocks.map { it.text } shouldContainExactly listOf("$LONG_CODE\n  indented")
+        body.enclosingBlocks("Closing") shouldContain "blockquote"
+        body.shouldWrapItsProse()
+    }
+
+    fun testCodeInAListItemScrollsInItsOwnPaneAndTheListGoesOn() {
+        val body = laidOutBody("1. $LONG_PROSE\n\n   ```\n   $LONG_CODE\n   ```\n2. second step")
+
+        body.codeBlocks.map { it.text } shouldContainExactly listOf(LONG_CODE)
+        body.attributeOfBlock("second step", "ol", HTML.Attribute.START) shouldBe "2"
+        body.shouldWrapItsProse()
+    }
+
+    fun testAnIndentedCodeBlockScrollsInItsOwnPane() {
+        val body = laidOutBody("$LONG_PROSE\n\n    $LONG_CODE\n      second line\n\nAfter.")
+
+        body.codeBlocks.map { it.text } shouldContainExactly listOf("$LONG_CODE\n  second line")
+        body.shouldWrapItsProse()
+    }
+
+    private fun laidOutBody(body: String): RenderedBody = RenderedBody.of(laidOut(panelSaying(body)))
+
+    private fun RenderedBody.shouldWrapItsProse() {
+        prose.forEach { pane ->
+            val textEnd = (0 until pane.document.length).maxOf { pane.modelToView2D(it)?.maxX ?: 0.0 }
+            withClue("text ends at $textEnd in a pane ${pane.width} wide") { (textEnd <= pane.width) shouldBe true }
+        }
     }
 
     private fun laidOut(panel: ThreadPanel): ThreadPanel {
@@ -447,5 +483,10 @@ class MessageBodiesTest : HttpContractTestCase() {
 
         assertEquals("Copy this sentence.", body.selection("Copy this")?.trim())
         assertEquals(mapOf("Copy" to true, "Select All" to true), body.contextMenu("Copy this"))
+    }
+
+    private companion object {
+        const val LONG_PROSE = "The lint job now starts the build twice, and each run pays for the start-up again, so one run might do the same job and report every failure the two runs report today."
+        const val LONG_CODE = "{ name: \"acme checks, without the tests\", run: './gradlew check -x test --continue', fix: './gradlew spotlessApply', env: { SHOP_API: 'https://shop-api.example', RETRIES: '3', CACHE: 'off' } }"
     }
 }
