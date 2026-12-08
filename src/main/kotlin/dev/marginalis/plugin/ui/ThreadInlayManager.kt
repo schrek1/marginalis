@@ -107,7 +107,7 @@ object ThreadInlayManager {
         val aboveFirstLine = thread.isFileLevel
         val offset =
             if (aboveFirstLine) editor.document.getLineStartOffset(0)
-            else editor.document.getLineEndOffset(line.coerceAtLeast(0))
+            else belowCollapsedFolds(editor, editor.document.getLineEndOffset(line.coerceAtLeast(0)))
         val inlay = EditorEmbeddedComponentManager.getInstance().addComponent(
             editor as EditorEx,
             panel,
@@ -150,6 +150,17 @@ object ThreadInlayManager {
             editor.getUserData(PAGE_AT_BOTTOM_BEFORE)?.let { before -> settings.isAdditionalPageAtBottom = before }
             editor.putUserData(PAGE_AT_BOTTOM_BEFORE, null)
         }
+    }
+
+    /**
+     * The platform paints no block inlay anchored inside a collapsed fold, nor at its start; the end of the fold's last
+     * line puts the panel right under the line the fold joins.
+     */
+    private tailrec fun belowCollapsedFolds(editor: Editor, lineEnd: Int): Int {
+        val fold = editor.foldingModel.allFoldRegions
+            .firstOrNull { !it.isExpanded && it.startOffset <= lineEnd && lineEnd < it.endOffset }
+            ?: return lineEnd
+        return belowCollapsedFolds(editor, editor.document.getLineEndOffset(editor.document.getLineNumber(fold.endOffset)))
     }
 
     private fun lineOf(project: Project, editor: Editor, thread: CommentThread): Int? {
