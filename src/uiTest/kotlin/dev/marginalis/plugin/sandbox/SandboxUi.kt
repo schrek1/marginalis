@@ -1317,6 +1317,111 @@ function sortButton() {
         Sandbox.robot.callJs(PRELUDE + "com.intellij.configurationStore.StoreUtil.saveSettings(project, true); String(true)", edt = false)
     }
 
+    // --- code folds -------------------------------------------------------------------------------------------
+
+    /**
+     * Joins a 1-based line with the next one under a collapsed fold, as a folding plugin shows a short `if` on one
+     * line: the fold starts [fromEnd] characters before the line's end and runs to the next line's first non-blank.
+     */
+    fun foldIntoNextLine(file: String, line: Int, fromEnd: Int, placeholder: String) {
+        var outcome = ""
+        awaitUntil("a collapsed fold joining line $line of $file with the next") {
+            outcome = foldIntoNextLineOnce(file, line, fromEnd, placeholder)
+            outcome == "folded"
+        }
+        println("INFO  fold at line $line: $outcome")
+    }
+
+    private fun foldIntoNextLineOnce(file: String, line: Int, fromEnd: Int, placeholder: String): String =
+        js(
+            EDITORS + """
+            var editor = textEditorOf(${lit(file)});
+            var document = editor.getDocument();
+            var start = document.getLineEndOffset(${line - 1}) - $fromEnd;
+            var nextStart = document.getLineStartOffset($line);
+            var text = String(document.getText());
+            var end = nextStart;
+            while (text.charAt(end) == ' ') end++;
+            var outcome = 'not run';
+            asUser(function () {
+                editor.getFoldingModel().runBatchFoldingOperation(new java.lang.Runnable({ run: function () {
+                    var region = editor.getFoldingModel().addFoldRegion(start, end, ${lit(placeholder)});
+                    if (region == null) {
+                        outcome = 'refused ' + start + '-' + end + ', folding enabled ' + editor.getFoldingModel().isFoldingEnabled()
+                            + ', regions ' + editor.getFoldingModel().getAllFoldRegions().length;
+                    } else {
+                        region.setExpanded(false);
+                        outcome = 'folded';
+                    }
+                } }));
+                return null;
+            });
+            String(outcome)
+            """,
+        )
+
+    /** The fold regions of the file's editor as `start-end:expanded`. */
+    fun foldRegions(file: String): List<String> = stringList(
+        js(
+            EDITORS + """
+            var regions = textEditorOf(${lit(file)}).getFoldingModel().getAllFoldRegions();
+            var out = [];
+            for (var i = 0; i < regions.length; i++) out.push(regions[i].getStartOffset() + '-' + regions[i].getEndOffset() + ':' + regions[i].isExpanded());
+            String(JSON.stringify(out))
+            """,
+        ),
+    )
+
+    /** A click on the thread's gutter icon: opens its panel, or closes it when open. */
+    fun clickGutterIcon(threadId: String, file: String) {
+        js(EDITORS + "inlays().toggle(project, textEditorOf('$file'), threadById('$threadId')); String(true)")
+    }
+
+    /** Opens the thread as a walkthrough step or a Margin tab row does: the file at the thread's line, its panel open. */
+    fun navigateToThread(threadId: String) {
+        js(
+            """
+            var navigator = pluginLoader.loadClass('dev.marginalis.plugin.ui.WalkthroughNavigator').getField('INSTANCE').get(null);
+            var thread = store.getThreads().byId('$threadId');
+            com.intellij.openapi.application.ApplicationManager.getApplication().invokeLater(new java.lang.Runnable({ run: function () {
+                navigator.navigateTo(project, thread, null, new Packages.kotlin.jvm.functions.Function0({ invoke: function () { return Packages.kotlin.Unit.INSTANCE; } }),
+                    new Packages.kotlin.jvm.functions.Function1({ invoke: function (problem) { return Packages.kotlin.Unit.INSTANCE; } }));
+            } }));
+            String(true)
+            """,
+        )
+    }
+
+    data class PanelOnScreen(val open: Boolean, val inlayVisible: Boolean, val showing: Boolean, val height: Int, val inlayOffset: Int, val visualLine: Int)
+
+    /** Whether the thread's open panel in the file's editor is on screen, read from its inlay rather than a robot lookup. */
+    fun panelOnScreen(threadId: String, file: String): PanelOnScreen = gson.fromJson(
+        js(
+            EDITORS + """
+            var editor = textEditorOf(${lit(file)});
+            var managerClass = pluginLoader.loadClass('dev.marginalis.plugin.ui.ThreadInlayManager');
+            var keyField = managerClass.getDeclaredField('OPEN_INLAYS');
+            keyField.setAccessible(true);
+            var open = editor.getUserData(keyField.get(null));
+            var pair = open == null ? null : open.get('$threadId');
+            if (pair == null || !pair.getFirst().isValid()) String(JSON.stringify({ open: false, inlayVisible: false, showing: false, height: 0, inlayOffset: -1, visualLine: -1 }));
+            else {
+                var inlay = pair.getFirst();
+                var panel = pair.getSecond();
+                String(JSON.stringify({
+                    open: true,
+                    inlayVisible: inlay.getBounds() != null,
+                    showing: panel.isShowing(),
+                    height: panel.getHeight(),
+                    inlayOffset: inlay.getOffset(),
+                    visualLine: editor.offsetToVisualPosition(inlay.getOffset()).line
+                }))
+            }
+            """,
+        ),
+        PanelOnScreen::class.java,
+    )
+
     // --- decoding -----------------------------------------------------------------------------------------------
 
     fun obj(raw: String): JsonObject = JsonParser.parseString(raw).asJsonObject

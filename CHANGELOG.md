@@ -16,6 +16,10 @@ History before 0.1.19 lives in git tags.
   in the header.
 - In a narrow thread panel, Reply and Agree always show in full; the
   "⌘⏎ submits" hint shortens first.
+- A thread on a line that code folding joins with the next ones (a
+  short `if` shown on one line) opens from its gutter icon again: the
+  panel shows right under the joined line, and your folds stay as they
+  are.
 
 ### Added
 
