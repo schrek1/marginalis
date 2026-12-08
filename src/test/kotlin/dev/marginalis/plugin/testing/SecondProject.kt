@@ -86,15 +86,22 @@ class SecondProject private constructor(
                 Disposer.dispose(lifetime)
                 throw e
             }
-            val persisted = MarginalisPersistence.load(project).threads.size
-            val startup = StartupManagerEx.getInstanceEx(project)
-            val loaded = { MarginalisStore.getInstance(project).threads.all().size }
-            PlatformTestUtil.waitWithEventsDispatching(
-                { "the margin never loaded: startup passed=${startup.postStartupActivityPassed()}, threads ${loaded()} of $persisted" },
-                { startup.postStartupActivityPassed() && loaded() == persisted },
-                30,
-            )
-            PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+            try {
+                val persisted = MarginalisPersistence.load(project).threads.size
+                val startup = StartupManagerEx.getInstanceEx(project)
+                val loaded = { MarginalisStore.getInstance(project).threads.all().size }
+                PlatformTestUtil.waitWithEventsDispatching(
+                    { "the margin never loaded: startup passed=${startup.postStartupActivityPassed()}, threads ${loaded()} of $persisted" },
+                    { startup.postStartupActivityPassed() && loaded() == persisted },
+                    30,
+                )
+                PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+            } catch (e: Throwable) {
+                // Left open, it would answer later tests' API calls as a second project of the same name.
+                PlatformTestUtil.forceCloseProjectWithoutSaving(project)
+                Disposer.dispose(lifetime)
+                throw e
+            }
             return SecondProject(root, project, base, lifetime)
         }
     }
