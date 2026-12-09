@@ -23,6 +23,8 @@ History before 0.1.19 lives in git tags.
 - A message with code inside a quote or a list stays readable: the code
   scrolls sideways in its own box, and the text around it wraps to the
   panel instead of running past its edge.
+- Your margin survives an IDE that stops in the middle of saving it:
+  the saved threads are replaced in one step, never left half written.
 
 ### Added
 
