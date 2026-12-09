@@ -5,8 +5,11 @@ import com.google.gson.JsonParser
 import com.intellij.testFramework.LoggedErrorProcessor
 import dev.marginalis.plugin.testing.Relays
 import dev.marginalis.plugin.testing.SavedProjectTestCase
+import io.kotest.matchers.collections.shouldBeEmpty
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 
 class SavedFileTest : SavedProjectTestCase() {
 
@@ -131,7 +134,25 @@ class SavedFileTest : SavedProjectTestCase() {
         assertEquals(listOf(line, file, project), saved.getAsJsonArray("threads").map { it.asJsonObject["id"].asString })
     }
 
-    private fun saved(vararg threads: String) = """{"version":1,"threads":[${threads.joinToString(",")}]}"""
+    fun testAReadWhileTheMarginIsBeingSavedStillFindsEveryThread() {
+        openShop()
+        agent.addOnLine(5)
+        waitForSave(lineText(5))
+        val document = shopStore.snapshot()
+        val saving = AtomicBoolean(true)
+        val saver = thread { while (saving.get()) MarginalisPersistence.save(shop.project, document) }
+
+        val readsMissingTheThread = try {
+            (1..2_000).map { MarginalisPersistence.load(shop.project).threads.size }.filter { it != 1 }
+        } finally {
+            saving.set(false)
+            saver.join()
+        }
+
+        readsMissingTheThread.shouldBeEmpty()
+    }
+
+    private fun saved(vararg threads: String) ="""{"version":1,"threads":[${threads.joinToString(",")}]}"""
 
     private companion object {
         val GOOD = """{"id":"good","file":"$SAMPLE","line":4,"anchor_text":"val line5 = 5","status":"OPEN",
