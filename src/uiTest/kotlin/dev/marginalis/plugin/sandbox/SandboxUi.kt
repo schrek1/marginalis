@@ -483,29 +483,32 @@ function projectTab() { return pluginLoader.loadClass('dev.marginalis.plugin.ui.
     fun pressPanelAction(threadId: String, text: String) {
         val escaped = lit(text)
         val token = try {
-            js(
-                FIND + """
-                var button = find(component, function (c) {
-                    return c instanceof com.intellij.openapi.actionSystem.impl.ActionButton
-                        && c.getPresentation().getText() == $escaped;
-                });
-                if (button == null) {
-                    var shown = [];
-                    find(component, function (c) {
-                        if (c instanceof com.intellij.openapi.actionSystem.impl.ActionButton) shown.push(String(c.getPresentation().getText()));
-                        return false;
+            // A new panel's header shows no buttons until the toolbar's first update, which a busy IDE runs late.
+            awaitValue("panel button $text of thread $threadId", retryOn = { error -> "no panel button" in error.message.orEmpty() }) {
+                js(
+                    FIND + """
+                    var button = find(component, function (c) {
+                        return c instanceof com.intellij.openapi.actionSystem.impl.ActionButton
+                            && c.getPresentation().getText() == $escaped;
                     });
-                    throw 'no panel button ' + $escaped + '; the panel is ' + (component.isShowing() ? '' : 'not ')
-                        + 'on screen and shows [' + shown.join(', ') + ']';
-                }
-                var action = button.getAction();
-                var event = com.intellij.openapi.actionSystem.AnActionEvent.createEvent(
-                    action, com.intellij.ide.DataManager.getInstance().getDataContext(button), button.getPresentation().clone(),
-                    'MarginalisSandbox', com.intellij.openapi.actionSystem.ActionUiKind.NONE, null);
-                String(performLater(action, event))
-                """,
-                threadPanel(threadId),
-            )
+                    if (button == null) {
+                        var shown = [];
+                        find(component, function (c) {
+                            if (c instanceof com.intellij.openapi.actionSystem.impl.ActionButton) shown.push(String(c.getPresentation().getText()));
+                            return false;
+                        });
+                        throw 'no panel button ' + $escaped + '; the panel is ' + (component.isShowing() ? '' : 'not ')
+                            + 'on screen and shows [' + shown.join(', ') + ']';
+                    }
+                    var action = button.getAction();
+                    var event = com.intellij.openapi.actionSystem.AnActionEvent.createEvent(
+                        action, com.intellij.ide.DataManager.getInstance().getDataContext(button), button.getPresentation().clone(),
+                        'MarginalisSandbox', com.intellij.openapi.actionSystem.ActionUiKind.NONE, null);
+                    String(performLater(action, event))
+                    """,
+                    threadPanel(threadId),
+                )
+            }
         } catch (error: Exception) {
             val panels = Sandbox.robot.findAll("//div[@javaclass='dev.marginalis.plugin.ui.ThreadPanel']")
                 .count { panel -> js("String(threadOf(component).getId())", panel) == threadId }
