@@ -28,6 +28,10 @@ History before 0.1.19 lives in git tags.
 
 ### Added
 
+- Need more room for a long message? Drag a thread panel's right edge
+  to widen it, up to the editor's width, and the message reflows to
+  fit. The thread stays that wide when you close and reopen it, until
+  the IDE restarts.
 - Prefer to see a whole code line at once? Settings › Marginalis › Wrap
   long code lines in messages wraps them inside the thread panel instead
   of scrolling sideways. Off by default.

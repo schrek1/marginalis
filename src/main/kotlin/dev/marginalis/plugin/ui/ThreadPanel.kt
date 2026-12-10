@@ -75,6 +75,7 @@ import dev.marginalis.plugin.ui.diff.ReviewDiffSteps
 import dev.marginalis.plugin.ui.toolwindow.MarginalisToolWindow
 import java.awt.BorderLayout
 import java.awt.Color
+import java.awt.Cursor
 import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.Graphics
@@ -89,6 +90,8 @@ import java.awt.event.FocusEvent
 import java.awt.event.HierarchyEvent
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
+import java.awt.event.MouseAdapter
+import java.awt.event.MouseEvent
 import java.time.format.DateTimeFormatter
 import javax.swing.AbstractAction
 import javax.swing.Action
@@ -116,6 +119,7 @@ class ThreadPanel(
     private val mayMarkRead: (clickedInto: Boolean) -> Boolean = { true },
     private val newTags: (CommentThread) -> Set<String> = { emptySet() },
     private val onDraftPresenceChanged: () -> Unit = {},
+    private val onWidthDragged: ((Int) -> Unit)? = null,
 ) : JPanel(BorderLayout()), UiDataProvider {
 
     val threadId: String get() = thread.id
@@ -250,13 +254,19 @@ class ThreadPanel(
                 JBUI.Borders.customLine(JBColor.border(), 1, 0, 1, 1),
                 JBUI.Borders.customLine(accent, 0, 3, 0, 0),
             ),
-            JBUI.Borders.empty(8),
+            // The grip takes the right padding's place.
+            JBUI.Borders.empty(8, 8, 8, if (onWidthDragged == null) 8 else 0),
         )
         background = UIUtil.getPanelBackground()
 
-        add(buildHeader(), BorderLayout.NORTH)
-        add(messagesBox, BorderLayout.CENTER)
-        add(buildReplyRow(), BorderLayout.SOUTH)
+        val content = if (onWidthDragged == null) this else JPanel(BorderLayout()).apply { isOpaque = false }
+        content.add(buildHeader(), BorderLayout.NORTH)
+        content.add(messagesBox, BorderLayout.CENTER)
+        content.add(buildReplyRow(), BorderLayout.SOUTH)
+        if (onWidthDragged != null) {
+            add(content, BorderLayout.CENTER)
+            add(rightEdgeGrip(accent, onWidthDragged), BorderLayout.EAST)
+        }
         // Submit must be a REGISTERED shortcut, not a KeyListener: the IDE's
         // key dispatcher routes ⌘⏎ to editor actions (Split Line on several
         // keymaps) before the component sees the event.
@@ -341,6 +351,55 @@ class ThreadPanel(
     }
 
     private fun panelWidth(): Int = hostWidth()
+
+    private val gripRoom: Int get() = if (onWidthDragged == null) 0 else JBUI.scale(GRIP_WIDTH - 8)
+
+    /** The strip along the right edge that widens the panel by a drag, as tall as the panel; hovered, it shows a bar. */
+    private fun rightEdgeGrip(accent: Color, onWidthDragged: (Int) -> Unit): JComponent = object : JComponent() {
+        private var hovered = false
+        private var draggedFrom: Pair<Int, Int>? = null
+
+        init {
+            name = GRIP_NAME
+            cursor = Cursor.getPredefinedCursor(Cursor.E_RESIZE_CURSOR)
+            preferredSize = Dimension(JBUI.scale(GRIP_WIDTH), 0)
+            val drag = object : MouseAdapter() {
+                override fun mouseEntered(event: MouseEvent) = showBar(true)
+
+                override fun mouseExited(event: MouseEvent) = showBar(false)
+
+                override fun mousePressed(event: MouseEvent) {
+                    draggedFrom = event.xOnScreen to this@ThreadPanel.width
+                }
+
+                override fun mouseDragged(event: MouseEvent) {
+                    val (pressedAt, widthThen) = draggedFrom ?: return
+                    onWidthDragged(widthThen + event.xOnScreen - pressedAt)
+                    // Message bodies are laid out at the panel width, so they reflow only on a rebuild.
+                    if (panelWidth() != this@ThreadPanel.width) refresh()
+                }
+
+                override fun mouseReleased(event: MouseEvent) {
+                    draggedFrom = null
+                    repaint()
+                }
+            }
+            addMouseListener(drag)
+            addMouseMotionListener(drag)
+        }
+
+        private fun showBar(shown: Boolean) {
+            hovered = shown
+            repaint()
+        }
+
+        override fun paintComponent(g: Graphics) {
+            if (!hovered && draggedFrom == null) return
+            val bar = JBUI.scale(3)
+            g.color = accent
+            g.fillRoundRect((width - bar) / 2, 0, bar, height, bar, bar)
+        }
+    }
 
     private fun buildHeader(): JComponent {
         statusLabel.font = JBUI.Fonts.smallFont()
@@ -1349,7 +1408,7 @@ class ThreadPanel(
         )
         metaRow.add(trailing, BorderLayout.EAST)
         // A conservative width, so heights only overestimate, never clip.
-        val body = MarkdownRenderer.render(project, message.body, panelWidth() - JBUI.scale(if (relayed == null) 64 else 80))
+        val body = MarkdownRenderer.render(project, message.body, panelWidth() - JBUI.scale(if (relayed == null) 64 else 80) - gripRoom)
         panel.add(metaRow, BorderLayout.NORTH)
         panel.add(body, BorderLayout.CENTER)
         return panel
@@ -1381,26 +1440,30 @@ class ThreadPanel(
         }
     }
 
-    private companion object {
-        val QUIET_PILL = JBColor(Color(0xE1, 0xE9, 0xF4), Color(0x36, 0x3E, 0x4B))
-        val FYI_PILL = JBColor(Color(0x8A, 0x94, 0xA6, 0x4D), Color(0x8A, 0x94, 0xA6, 0x59))
-        val FYI_TEXT = JBColor(Color(0x46, 0x53, 0x6A), Color(0xB9, 0xC4, 0xD8))
+    companion object {
+        /** The component name of the strip that widens a panel by a drag. */
+        const val GRIP_NAME = "marginalis.widenPanel"
+        private const val GRIP_WIDTH = 17
 
-        fun severityPill(severity: Severity): JBColor = when (severity) {
+        private val QUIET_PILL = JBColor(Color(0xE1, 0xE9, 0xF4), Color(0x36, 0x3E, 0x4B))
+        private val FYI_PILL = JBColor(Color(0x8A, 0x94, 0xA6, 0x4D), Color(0x8A, 0x94, 0xA6, 0x59))
+        private val FYI_TEXT = JBColor(Color(0x46, 0x53, 0x6A), Color(0xB9, 0xC4, 0xD8))
+
+        private fun severityPill(severity: Severity): JBColor = when (severity) {
             Severity.BLOCKER -> JBColor(Color(0xDB, 0x58, 0x60), Color(0xC7, 0x54, 0x50))
             Severity.NIT -> JBColor(Color(0xE8, 0xE8, 0xE8), Color(0x4E, 0x51, 0x57))
         }
 
-        fun severityText(severity: Severity): JBColor = when (severity) {
+        private fun severityText(severity: Severity): JBColor = when (severity) {
             Severity.BLOCKER -> JBColor(Color.WHITE, Color(0xF5, 0xE3, 0xE3))
             Severity.NIT -> JBColor(Color(0x59, 0x59, 0x59), Color(0xBD, 0xBD, 0xBD))
         }
 
-        val NEW_TINT = JBColor(Color(0xEE, 0xF3, 0xFE), Color(0x2B, 0x32, 0x40))
-        val NEW_TEXT = JBColor(Color.WHITE, Color.WHITE)
+        private val NEW_TINT = JBColor(Color(0xEE, 0xF3, 0xFE), Color(0x2B, 0x32, 0x40))
+        private val NEW_TEXT = JBColor(Color.WHITE, Color.WHITE)
 
-        val LIVE_COLOR = JBColor(0x2E7D32, 0xA5D6A7)
-        const val LIVE_PULSE_MILLIS = 600
+        private val LIVE_COLOR = JBColor(0x2E7D32, 0xA5D6A7)
+        private const val LIVE_PULSE_MILLIS = 600
     }
 
 }

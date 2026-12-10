@@ -929,6 +929,94 @@ function messagePane(root, opening) {
         )
     }
 
+    private const val GRIP = """
+function grip(panel) {
+    return find(panel, function (c) { return c.getName() == 'marginalis.widenPanel'; });
+}
+"""
+
+    /**
+     * Drags the thread panel's right edge by [by] pixels: a press at the inner end of the strip that takes the drag
+     * (the farthest from the edge it reaches), a drag and a release, sent to the strip as Swing events.
+     */
+    fun dragPanelRightEdge(threadId: String, by: Int) {
+        js(
+            FIND + GRIP + """
+            var strip = grip(component);
+            if (strip == null) throw 'the panel has no strip to widen it by';
+            function mouse(id, x) {
+                strip.dispatchEvent(new java.awt.event.MouseEvent(strip, id, java.lang.System.currentTimeMillis(),
+                    java.awt.event.InputEvent.BUTTON1_DOWN_MASK, x, 10, 1, false, java.awt.event.MouseEvent.BUTTON1));
+            }
+            mouse(java.awt.event.MouseEvent.MOUSE_PRESSED, 0);
+            mouse(java.awt.event.MouseEvent.MOUSE_DRAGGED, $by);
+            mouse(java.awt.event.MouseEvent.MOUSE_RELEASED, $by);
+            String(true)
+            """,
+            threadPanel(threadId),
+        )
+    }
+
+    /**
+     * How wide the thread's panel is in the file's editor: its width, where its right edge sits in the editor's visible
+     * width, the widest message pane, whether the editor shows a sideways scroll bar, and the strip that takes the drag:
+     * how wide it is, how far its outer end stays from the panel's right edge, and whether it runs the panel's height.
+     */
+    data class PanelWidth(
+        val panelWidth: Int,
+        val panelRight: Int,
+        val visibleWidth: Int,
+        val widestMessage: Int,
+        val editorScrollsSideways: Boolean,
+        val gripWidth: Int,
+        val gripGapToEdge: Int,
+        val gripFullHeight: Boolean,
+    )
+
+    fun panelWidthInEditor(file: String, threadId: String): PanelWidth {
+        val width = obj(
+            js(
+                EDITORS + FIND + GRIP + """
+                var editor = textEditorOf('$file');
+                var content = editor.getContentComponent();
+                var visible = editor.getScrollingModel().getVisibleArea();
+                var strip = grip(component);
+                var stripBounds = strip == null ? null : javax.swing.SwingUtilities.convertRectangle(strip.getParent(), strip.getBounds(), component);
+                var insets = component.getInsets();
+                var widest = 0;
+                function collect(c) {
+                    if (c instanceof javax.swing.JEditorPane && !c.isEditable()) widest = Math.max(widest, c.getWidth());
+                    var children = c.getComponents ? c.getComponents() : [];
+                    for (var i = 0; i < children.length; i++) collect(children[i]);
+                }
+                collect(component);
+                var left = javax.swing.SwingUtilities.convertPoint(component, 0, 0, content).x - visible.x;
+                String(JSON.stringify({
+                    panelWidth: component.getWidth(),
+                    panelRight: left + component.getWidth(),
+                    visibleWidth: visible.width,
+                    widestMessage: widest,
+                    sideways: editor.getScrollPane().getHorizontalScrollBar().isVisible(),
+                    gripWidth: stripBounds == null ? 0 : stripBounds.width,
+                    gripGapToEdge: stripBounds == null ? -1 : component.getWidth() - stripBounds.x - stripBounds.width,
+                    gripFullHeight: stripBounds != null && stripBounds.height == component.getHeight() - insets.top - insets.bottom
+                }))
+                """,
+                threadPanel(threadId),
+            ),
+        )
+        return PanelWidth(
+            width.get("panelWidth").asInt,
+            width.get("panelRight").asInt,
+            width.get("visibleWidth").asInt,
+            width.get("widestMessage").asInt,
+            width.get("sideways").asBoolean,
+            width.get("gripWidth").asInt,
+            width.get("gripGapToEdge").asInt,
+            width.get("gripFullHeight").asBoolean,
+        )
+    }
+
     data class PanelInView(val panelTop: Int, val panelBottom: Int, val replyLinkBottom: Int, val viewHeight: Int)
 
     /** Where the thread's panel and its `Reply…` link sit, in pixels from the top of the file's editor view. */
