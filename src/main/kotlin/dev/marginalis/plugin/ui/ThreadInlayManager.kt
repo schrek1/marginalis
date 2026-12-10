@@ -15,6 +15,7 @@ import com.intellij.openapi.util.Key
 import com.intellij.util.ui.JBUI
 import dev.marginalis.core.CommentThread
 import dev.marginalis.core.Message
+import dev.marginalis.core.PanelWidth
 import dev.marginalis.core.ThreadStatus
 import dev.marginalis.plugin.store.MarginalisStore
 
@@ -25,6 +26,9 @@ object ThreadInlayManager {
     private val PAGE_AT_BOTTOM_BEFORE = Key.create<Boolean>("marginalis.page.at.bottom.before")
 
     val SHOWN_THREADS = Key.create<ShownThreads>("marginalis.shown.threads")
+
+    // Kept only while the IDE runs: a restart brings every panel back to its default width.
+    private val draggedWidths = mutableMapOf<String, Int>()
 
     fun toggle(project: Project, editor: Editor, thread: CommentThread) {
         val open = openInlays(editor)
@@ -102,7 +106,8 @@ object ThreadInlayManager {
             thread,
             ensureStored,
             onClose = { close(editor, thread.id) },
-            hostWidth = { inlayWidth(editor) },
+            hostWidth = { inlayWidth(editor, draggedWidths[thread.id]) },
+            onWidthDragged = { dragged -> draggedWidths[thread.id] = inlayWidth(editor, dragged) },
         )
         val aboveFirstLine = thread.isFileLevel
         val offset =
@@ -187,10 +192,9 @@ object ThreadInlayManager {
         }
     }
 
-    private fun inlayWidth(editor: Editor): Int {
-        val viewport = editor.scrollingModel.visibleArea.width
-        return (viewport - JBUI.scale(120)).coerceIn(JBUI.scale(360), JBUI.scale(800))
-    }
+    private fun inlayWidth(editor: Editor, dragged: Int?): Int =
+        PanelWidth(margin = JBUI.scale(120), narrowest = JBUI.scale(360), widest = JBUI.scale(800))
+            .of(editor.scrollingModel.visibleArea.width, dragged)
 
     private fun installStoreListener(project: Project, editor: Editor) {
         if (editor.getUserData(STORE_SUBSCRIPTION) != null) return
