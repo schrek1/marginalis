@@ -334,6 +334,11 @@ class MarginalisConfigurable : Configurable {
                         { settings.timeFormat = it ?: TimeFormat.AUTO },
                     )
             }
+            row {
+                checkBox("Wrap long code lines in messages")
+                    .comment("Off: a code line wider than the thread panel scrolls sideways in its own box.")
+                    .bindSelected(state::wrapLongCodeLines)
+            }
             group("Long Threads") {
                 row("Open long threads with:") {
                     comboBox(LongThreadFolding.entries, textListCellRenderer { it?.let(::labelOf) })
@@ -433,13 +438,15 @@ class MarginalisConfigurable : Configurable {
         val tabBefore = settings.projectTabPrefs
         val liveByDefaultBefore = settings.state.liveByDefault
         val groupingByDefaultBefore = settings.state.groupConsecutiveStepsByDefault
+        val wrapCodeBefore = settings.state.wrapLongCodeLines
         panel?.apply()
         settings.rows = edited
         settings.state.userPicture = userPicture
         Pictures.deleteUnreferenced(edited, userPicture)
         resetPeople()
         if (bylineSettings() != bylinesBefore || settings.foldingPrefs != foldingBefore || settings.timeFormat != timeFormatBefore ||
-            settings.state.groupConsecutiveStepsByDefault != groupingByDefaultBefore
+            settings.state.groupConsecutiveStepsByDefault != groupingByDefaultBefore ||
+            settings.state.wrapLongCodeLines != wrapCodeBefore
         ) {
             refreshThreads()
         }

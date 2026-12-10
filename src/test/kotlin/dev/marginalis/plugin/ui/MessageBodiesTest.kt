@@ -2,15 +2,20 @@ package dev.marginalis.plugin.ui
 
 import com.intellij.openapi.fileTypes.PlainTextFileType
 import com.intellij.util.ui.UIUtil
+import dev.marginalis.plugin.settings.MarginalisSettings
 import dev.marginalis.plugin.testing.Browser
 import dev.marginalis.plugin.testing.RenderedBody
+import dev.marginalis.plugin.testing.SettingsPage
 import dev.marginalis.plugin.transport.HttpContractTestCase
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import java.awt.Container
 import javax.swing.JScrollPane
+import javax.swing.SwingUtilities
 import javax.swing.text.DefaultCaret
 import javax.swing.text.html.HTML
 
@@ -87,6 +92,28 @@ class MessageBodiesTest : HttpContractTestCase() {
             scroll.viewport.viewSize.width > scroll.viewport.extentSize.width,
         )
         assertEquals(code.preferredSize.width, scroll.viewport.viewSize.width)
+    }
+
+    fun testTurningOnWrappingInSettingsWrapsTheLongCodeLinesOfAnOpenThread() {
+        val panel = panelSaying("```\n$LONG_CODE\n```\n\n> ```\n> $LONG_CODE\n> ```")
+        try {
+            val page = SettingsPage.open(testRootDisposable)
+            page.tick("Wrap long code lines in messages", true)
+            page.apply()
+
+            val codeBlocks = RenderedBody.of(laidOut(panel)).codeBlocks
+
+            codeBlocks shouldHaveSize 2
+            codeBlocks.forEach { code ->
+                val right = SwingUtilities.convertPoint(code, code.width, 0, panel).x
+                withClue("the code ends at $right in a panel ${panel.width} wide") { (right <= panel.width) shouldBe true }
+                val scroll = code.parent?.parent as? JScrollPane
+                withClue("nothing to scroll sideways") { (scroll == null || scroll.viewport.viewSize.width <= scroll.viewport.extentSize.width) shouldBe true }
+                withClue("the one code line wraps onto more rows") { code.editor!!.offsetToVisualPosition(code.document.textLength).line shouldBeGreaterThan 0 }
+            }
+        } finally {
+            MarginalisSettings.getInstance().state.wrapLongCodeLines = false
+        }
     }
 
     fun testCodeInAQuoteScrollsInItsOwnPaneWhileTheQuoteAroundItWraps() {
