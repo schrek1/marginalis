@@ -47,9 +47,9 @@ class FileThreadsPillInDiffTest : SandboxScenario("file_threads_pill_in_diff") {
     @Test
     @Order(2)
     fun aReviewDiffShowsThePillWithTheFileCount() = case("a_review_diff_shows_the_pill_with_the_file_count") {
-        val shown = readUntil("the pill on the diff tab", read = { SandboxUi.fileThreadsButtonText() }) { it == "3 margin threads in this file" }
+        val shown = readUntil("the pill on the diff tab", read = { SandboxUi.fileThreadsButtonText() }) { it == "3 open margin threads in this file" }
         shot("1-review-diff-pill")
-        check("the diff tab's pill counts the three threads of review_target.py", shown == "3 margin threads in this file", shown)
+        check("the diff tab's pill counts the three threads of review_target.py", shown == "3 open margin threads in this file", shown)
     }
 
     @Test
@@ -89,9 +89,9 @@ class FileThreadsPillInDiffTest : SandboxScenario("file_threads_pill_in_diff") {
         ReviewDiffUi.showNextFile()
         val switched = waitUntil("the review diff shows greeting.py") { ReviewDiffUi.diffShows(GREETING_AFTER) }
         check("harness: the review diff moved to greeting.py", switched)
-        val shown = readUntil("the pill after the switch", read = { SandboxUi.fileThreadsButtonText() }) { it == "1 margin thread in this file" }
+        val shown = readUntil("the pill after the switch", read = { SandboxUi.fileThreadsButtonText() }) { it == "1 open margin thread in this file" }
         shot("2-switched-file")
-        check("the pill counts greeting.py's one thread", shown == "1 margin thread in this file", shown)
+        check("the pill counts greeting.py's one thread", shown == "1 open margin thread in this file", shown)
     }
 
     @Test
@@ -101,8 +101,8 @@ class FileThreadsPillInDiffTest : SandboxScenario("file_threads_pill_in_diff") {
         SandboxUi.closeAllEditors()
         ReviewDiffUi.openLocalSideBySideDiff(TARGET, TARGET_AFTER)
         waitUntil("the local diff shows review_target.py") { ReviewDiffUi.diffShows(fileText) }
-        val shown = readUntil("the pill on the local diff", read = { SandboxUi.fileThreadsButtonText() }) { it == "3 margin threads in this file" }
-        check("the local diff's pill counts review_target.py's threads", shown == "3 margin threads in this file", shown)
+        val shown = readUntil("the pill on the local diff", read = { SandboxUi.fileThreadsButtonText() }) { it == "3 open margin threads in this file" }
+        check("the local diff's pill counts review_target.py's threads", shown == "3 open margin threads in this file", shown)
         ReviewDiffUi.putDiffCaret(fileText, 0)
         SandboxUi.clickFileThreadStep(forward = true)
         val opened = waitUntil("Next opening the parse thread in the local diff") { onParse in SandboxUi.threadIdsOpenInDiff(fileText) }
@@ -117,8 +117,8 @@ class FileThreadsPillInDiffTest : SandboxScenario("file_threads_pill_in_diff") {
     fun aUnifiedDiffShowsThePillAndStepsInIt() = case("a_unified_diff_shows_the_pill_and_steps_in_it") {
         SandboxUi.closeAllEditors()
         UnifiedDiffUi.openRevisionDiff(TARGET, templateText(TARGET), TARGET_AFTER)
-        val shown = readUntil("the pill on the unified diff", read = { SandboxUi.fileThreadsButtonText() }) { it == "3 margin threads in this file" }
-        check("the unified diff's pill counts review_target.py's threads", shown == "3 margin threads in this file", shown)
+        val shown = readUntil("the pill on the unified diff", read = { SandboxUi.fileThreadsButtonText() }) { it == "3 open margin threads in this file" }
+        check("the unified diff's pill counts review_target.py's threads", shown == "3 open margin threads in this file", shown)
         UnifiedDiffUi.putCaret(0)
         SandboxUi.clickFileThreadStep(forward = true)
         val opened = waitUntil("Next opening the parse thread in the unified diff") { onParse in UnifiedDiffUi.threadIdsOpen() }

@@ -47,7 +47,7 @@ class FileThreadsInTabRowTest : SandboxScenario("file_threads_in_tab_row") {
     fun aFileWithThreadsShowsTheButtonWithItsCount() = case("a_file_with_threads_shows_the_button_with_its_count") {
         SandboxUi.openInEditor(TARGET)
         val shown = readUntil("the tab row's Marginalis button", read = { SandboxUi.fileThreadsButtonText() }) { it != null }
-        check("the tab row shows the Marginalis button, counting all four threads", shown == "4 margin threads in this file", shown)
+        check("the tab row shows the Marginalis button, counting the three open threads", shown == "3 open margin threads in this file", shown)
     }
 
     @Test

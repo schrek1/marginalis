@@ -106,6 +106,6 @@ class ToolWindowHeaderInANarrowWindowTest : SandboxScenario("tool_window_header_
     private companion object {
         const val NARROW_WINDOW = 320
         val STEP_ARROWS = listOf("First Step", "Previous", "Next", "Last Step")
-        val MOVED = listOf("Comment on Project", "Walkthrough Layout", "Expand", "Collapse", "Make every open thread live", "Stop agents", "Resolve All", "Delete All")
+        val MOVED = listOf("Comment on Project", "Walkthrough Layout", "Expand", "Collapse", "Select Opened Thread", "Make every open thread live", "Stop agents", "Resolve All", "Delete All")
     }
 }
