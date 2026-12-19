@@ -381,6 +381,46 @@ class LongThreadsOpenFoldedTest : HttpContractTestCase() {
         assertEquals(emptyList<String>(), stacks(reopened))
     }
 
+    fun testAMessageYouUnfoldedOnAStepIsStillUnfoldedWhenYouStepBackToIt() {
+        val other = sample("src/Other.kt", lines = 20)
+        val stepOne = agent.addOnLine(3, "body" to body(1), "walkthrough" to "tour", "order" to 1)
+        (2..7).forEach { agent.reply(stepOne, body(it)) }
+        agent.addOnLine(8, "body" to "Step two", "walkthrough" to "tour", "order" to 2, file = other)
+        user.read(stepOne)
+        val panel = user.open(stepOne)
+        user.expand(panel, "Point 1.")
+
+        user.press(panel, "Next Step")
+        user.press(user.panel(), "Previous Step")
+
+        assertEquals(listOf(1, 6, 7), opened(user.panel()))
+    }
+
+    fun testFoldAllLeftOnAThreadStillOpensRepliesYouHaveNotReadWhenItOpensAgain() {
+        user.read(thread)
+        user.press(user.open(thread), FOLD_ALL)
+        user.closePanels()
+        agent.reply(thread, body(8))
+
+        val reopened = user.open(thread)
+
+        assertEquals(listOf(8), opened(reopened))
+    }
+
+    fun testAnUnreadReplyOpenedOnReopenFoldsOnceReadEvenAfterYouChangedTheView() {
+        user.read(thread)
+        user.press(user.open(thread), FOLD_ALL)
+        user.closePanels()
+        agent.reply(thread, body(8))
+        val panel = user.open(thread)
+        readElsewhere()
+
+        user.expand(panel, "Point 1.")
+        val reopened = user.open(thread)
+
+        assertEquals(listOf(1), opened(reopened))
+    }
+
     fun testTheMessageBeingEditedStaysOpenWhenAllFold() {
         user.reply(thread, "My own take.\n\nWith a reason.")
         val panel = user.open(thread)

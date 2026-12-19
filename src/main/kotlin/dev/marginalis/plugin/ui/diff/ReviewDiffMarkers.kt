@@ -112,18 +112,19 @@ class ReviewDiffMarkers : DiffExtension() {
         private val marked = mutableListOf<EditorEx>()
         private var observer: AutoCloseable? = null
         private var liveWatch: Disposable? = null
-        private var iconLineOf: (CommentThread) -> Int? = { null }
         private var released = false
+        private val iconLineOf: ((CommentThread) -> Int?)? = sides.editor?.let { editor ->
+            when {
+                !showsTheLocalFile() -> ::editorLineOf
+                !showsAProjectFile(editor) -> ::localEditorLineOf
+                else -> null
+            }
+        }
 
         fun install() {
             sides.viewer.addListener(this)
             live += this
-            val editor = sides.editor
-            when {
-                editor == null -> Unit
-                !showsTheLocalFile() -> paintIcons(editor, ::editorLineOf)
-                !showsAProjectFile(editor) -> paintIcons(editor, ::localEditorLineOf)
-            }
+            sides.editor?.let(::paintIcons)
             sides.baseEditor?.takeIf { !showsAProjectFile(it) }?.let { mark(it, ShownThreads.none(path)) }
         }
 
@@ -144,8 +145,8 @@ class ReviewDiffMarkers : DiffExtension() {
             marked.clear()
         }
 
-        private fun paintIcons(editor: EditorEx, lineOf: (CommentThread) -> Int?) {
-            iconLineOf = lineOf
+        private fun paintIcons(editor: EditorEx) {
+            val lineOf = iconLineOf ?: return
             observer = store.threads.observe { thread -> if (thread.file == path) repaint.request() }
             liveWatch = Disposer.newDisposable("Marginalis review diff live badges").also {
                 store.onLiveChange(it) { repaint.request() }
@@ -197,11 +198,12 @@ class ReviewDiffMarkers : DiffExtension() {
 
         private fun paint() {
             val editor = sides.editor ?: return
+            val lineOf = iconLineOf ?: return
             if (observer == null || editor.isDisposed) return
             clear()
             store.threads.all()
                 .filter { it.file == path && it.status !is ThreadStatus.Resolved }
-                .mapNotNull { thread -> iconLineOf(thread)?.let { line -> line to thread } }
+                .mapNotNull { thread -> lineOf(thread)?.let { line -> line to thread } }
                 .groupBy({ it.first }, { it.second })
                 .forEach { (line, threads) ->
                     val highlighter = editor.markupModel.addLineHighlighter(line, HighlighterLayer.LAST, null)
@@ -218,8 +220,11 @@ class ReviewDiffMarkers : DiffExtension() {
             highlighters.clear()
         }
 
-        private fun localEditorLineOf(thread: CommentThread): Int? =
-            store.syncLine(thread)?.let(sides.toEditorLine)?.takeIf { it >= 0 }
+        private fun localEditorLineOf(thread: CommentThread): Int? {
+            val line = if (thread.isFileLevel) 0 else store.syncLine(thread)
+            if (line == null || thread.status is ThreadStatus.Orphaned) return null
+            return sides.toEditorLine(line).takeIf { it >= 0 }
+        }
 
         private fun editorLineOf(thread: CommentThread): Int? {
             val document = sides.content.document

@@ -12,6 +12,7 @@ import com.intellij.openapi.actionSystem.ex.CustomComponentAction
 import com.intellij.ui.JBColor
 import com.intellij.util.ui.GraphicsUtil
 import com.intellij.util.ui.JBUI
+import dev.marginalis.plugin.settings.MarginalisSettings
 import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Graphics
@@ -30,7 +31,8 @@ class FileThreadsTabRowAction : AnAction(), CustomComponentAction {
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
 
     override fun update(e: AnActionEvent) {
-        e.presentation.isEnabledAndVisible = TabFile.of(e)?.threads.orEmpty().isNotEmpty()
+        e.presentation.isEnabledAndVisible =
+            MarginalisSettings.getInstance().state.showThreadsInTabRow && TabFile.of(e)?.threadsCountedInTabRow.orEmpty().isNotEmpty()
     }
 
     override fun actionPerformed(e: AnActionEvent) = Unit
@@ -95,8 +97,8 @@ private class FileThreadsPill(content: JComponent) : JPanel(BorderLayout()) {
 /** The brand icon followed by the file's thread count, so the pill's first segment reads "icon 4". */
 internal data class CountIcon(private val base: Icon, private val count: Int) : Icon {
     private val text = count.toString()
-    private val font get() = JBUI.Fonts.label()
-    private val textWidth get() = JLabel().getFontMetrics(font).stringWidth(text)
+    private val font = JBUI.Fonts.label()
+    private val textWidth = MEASURING_LABEL.getFontMetrics(font).stringWidth(text)
 
     override fun getIconWidth(): Int = base.iconWidth + JBUI.scale(GAP) + textWidth
 
@@ -118,5 +120,6 @@ internal data class CountIcon(private val base: Icon, private val count: Int) : 
 
     private companion object {
         const val GAP = 3
+        val MEASURING_LABEL = JLabel()
     }
 }

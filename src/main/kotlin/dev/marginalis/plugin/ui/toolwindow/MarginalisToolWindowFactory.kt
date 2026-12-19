@@ -23,7 +23,6 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ToolWindowFactory
-import com.intellij.openapi.wm.ex.ToolWindowEx
 import com.intellij.pom.Navigatable
 import com.intellij.ui.ColoredTreeCellRenderer
 import com.intellij.ui.PopupHandler
@@ -129,14 +128,14 @@ class MarginalisToolWindowFactory : ToolWindowFactory, DumbAware {
                 SubmitRoundAction(),
             ),
         )
-        // The platform clips a title toolbar that does not fit, with no overflow, so the actions not used many times a
-        // day live in the window's ⋮ menu.
-        (toolWindow as? ToolWindowEx)?.setAdditionalGearActions(
+        // The platform clips a title toolbar that does not fit, with no overflow.
+        toolWindow.setAdditionalGearActions(
             DefaultActionGroup(
                 CommentOnProjectAction(),
                 WalkthroughLayoutMenuAction(panel),
                 ExpandLevelAction(panel),
                 CollapseLevelAction(panel),
+                ActionManager.getInstance().getAction(SelectOpenedThreadAction.ID),
                 Separator.getInstance(),
                 ProjectLiveAction(),
                 StopAgentsGroup(),
@@ -153,10 +152,7 @@ class MarginalisToolWindowFactory : ToolWindowFactory, DumbAware {
     }
 }
 
-/**
- * Deliberately a toolbar action, not a node action: creating a project thread
- * must not depend on the tree already having a Project node.
- */
+/** Deliberately not a node action: creating a project thread must not depend on the tree already having a Project node. */
 private class CommentOnProjectAction :
     AnAction("Comment on Project", "Start a margin thread about this project as a whole", MarginalisIcons.ProjectMark) {
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT

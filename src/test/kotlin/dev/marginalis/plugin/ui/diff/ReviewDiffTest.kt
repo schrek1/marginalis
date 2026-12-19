@@ -158,6 +158,51 @@ class ReviewDiffTest : HttpContractTestCase() {
         assertEquals(listOf(row), diff.panelRows())
     }
 
+    fun testAnOrphanShowsNoIconInAUnifiedDiffOfLocalChanges() {
+        sample()
+        agent.addOnLine(20, "body" to "Gone locally")
+        eraseLine(20)
+        agent.threads()
+
+        val diff = diffs.localChanges(SAMPLE, pullRequest, unified = true)
+
+        assertEquals(emptyList<Int>(), diff.iconRows())
+    }
+
+    fun testAFileLevelThreadShowsOnTheFirstLineOfAUnifiedDiffOfLocalChangesAndOpensThere() {
+        sample()
+        agent.add("file" to SAMPLE, "body" to "split this file")
+
+        val diff = diffs.localChanges(SAMPLE, pullRequest, unified = true)
+        val row = diff.iconRows().single()
+        diff.clickIcon(row)
+
+        assertEquals(lineText(1), diff.textOfRow(row))
+        assertEquals(1, diff.panels().size)
+    }
+
+    fun testAResolvedThreadShowsNoIconInAUnifiedDiffOfLocalChanges() {
+        sample()
+        val id = agent.addOnLine(20, "body" to "Done")
+        agent.post("comment_resolve", "thread_id" to id)
+
+        assertEquals(emptyList<Int>(), diffs.localChanges(SAMPLE, pullRequest, unified = true).iconRows())
+    }
+
+    fun testClosingAUnifiedDiffOfLocalChangesLeavesNothingListening() {
+        sample()
+        agent.addOnLine(20, "body" to "Check this")
+        val listeningForLive = store.liveListenerCount
+        val listeningToTheMargin = store.threads.listenerCount
+        val diff = diffs.localChanges(SAMPLE, pullRequest, unified = true)
+        diff.clickIcon(diff.iconRows().single())
+
+        diff.close()
+
+        assertEquals(listeningForLive, store.liveListenerCount)
+        assertEquals(listeningToTheMargin, store.threads.listenerCount)
+    }
+
     fun testASideBySideDiffOfLocalChangesGetsNoIconsOfItsOwn() {
         sample()
         agent.addOnLine(20, "body" to "Check this")

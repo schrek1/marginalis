@@ -27,16 +27,19 @@ class UnloadingSavesTest : SavedProjectTestCase() {
         assertEquals(37, agent.thread(id)["line"].asInt)
     }
 
-    fun testUnloadingBeforeTheMarginLoadedKeepsTheSavedThreads() {
+    fun testUnloadingAStoreThatHasNotReadTheSavedThreadsKeepsThem() {
         openShop()
         val id = agent.addOnLine(12, "body" to "check the bounds")
         waitForSave(id)
-        // What the platform hands a re-enabled plugin: a new store its startup has not filled from the file yet.
-        shop.project.replaceService(MarginalisStore::class.java, MarginalisStore(shop.project), testRootDisposable)
+        replaceTheStoreWithOneThatHasNotReadTheSavedThreads()
 
         assertNull(PluginUnload.forUpdate())
 
         val saved = Files.readString(shop.savedThreads)
         assertTrue("the unload overwrote the saved threads: $saved", saved.contains(id))
+    }
+
+    private fun replaceTheStoreWithOneThatHasNotReadTheSavedThreads() {
+        shop.project.replaceService(MarginalisStore::class.java, MarginalisStore(shop.project), testRootDisposable)
     }
 }

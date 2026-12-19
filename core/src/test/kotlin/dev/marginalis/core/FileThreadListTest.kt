@@ -62,4 +62,35 @@ class FileThreadListTest {
         // THEN - the neighbours by diff line, the thread missing from the diff skipped
         assertEquals(onLine3 to onLine9, fromDiffLine14)
     }
+
+    @Test
+    fun `lists orphaned threads as their own group after the open ones, before the resolved`() {
+        // GIVEN - an open thread low in the file, an orphaned one above it, a resolved one at the top
+        val openLow = CommentThread(file = "a.py", line = 20, anchorText = "x")
+        val orphanedHigh = CommentThread(file = "a.py", line = 2, anchorText = "x").also { it.markOrphaned() }
+        val resolvedTop = CommentThread(file = "a.py", line = 0, anchorText = "x").also { it.resolve(user) }
+
+        // WHEN - the file's threads are listed
+        val listed = FileThreadList.of(listOf(resolvedTop, orphanedHigh, openLow), "a.py")
+
+        // THEN - open first, then orphaned, then resolved, whatever their lines
+        assertEquals(listOf(openLow, orphanedHigh, resolvedTop), listed)
+    }
+
+    @Test
+    fun `steps over orphaned threads unless asked to include them`() {
+        // GIVEN - open threads on lines 3 and 9, an orphaned one last seen on line 5
+        val onLine3 = CommentThread(file = "a.py", line = 3, anchorText = "x")
+        val orphanedOnLine5 = CommentThread(file = "a.py", line = 5, anchorText = "x").also { it.markOrphaned() }
+        val onLine9 = CommentThread(file = "a.py", line = 9, anchorText = "x")
+        val threads = listOf(onLine3, orphanedOnLine5, onLine9)
+
+        // WHEN - stepping forward from line 3, skipping orphans and including them
+        val skipping = FileThreadList.next(threads, "a.py", 3)
+        val including = FileThreadList.next(threads, "a.py", 3, includeOrphans = true)
+
+        // THEN - the orphan is skipped by default and reached when included
+        assertEquals(onLine9, skipping)
+        assertEquals(orphanedOnLine5, including)
+    }
 }

@@ -152,6 +152,32 @@ class FoldingAMessageTest : HttpContractTestCase() {
         }
     }
 
+    fun testWhatYouFoldInOnePanelIsWhatReopensEvenAfterAnotherPanelOnTheThreadRedraws() {
+        val panel = user.open(thread)
+        val other = EditorFactory.getInstance().createEditor(user.editor().document, project)
+        try {
+            ThreadInlayManager.open(project, other, user.thread(thread))
+            val otherPanel = user.panel(other)
+            user.fold(panel, "Second point")
+
+            otherPanel.refresh()
+
+            assertEquals(listOf("Second point: rename it to total."), user.foldedRows(user.open(thread)))
+        } finally {
+            ThreadInlayManager.disposeAll()
+            EditorFactory.getInstance().releaseEditor(other)
+        }
+    }
+
+    fun testDeletingTheThreadForgetsWhatYouFoldedInIt() {
+        user.fold(user.open(thread), "Second point")
+
+        user.delete(thread)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+
+        assertNull(store.rememberedFoldView(thread))
+    }
+
     fun testAnAgentsFollowUpAfterAFoldedRowShowsItsFullHeader() {
         val panel = user.open(thread)
         assertEquals(1, bylines(panel).size)

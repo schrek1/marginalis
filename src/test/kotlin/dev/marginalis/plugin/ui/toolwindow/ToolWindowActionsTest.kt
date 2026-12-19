@@ -24,10 +24,14 @@ class ToolWindowActionsTest : ToolWindowTestCase() {
         )
     }
 
-    fun testTheWindowMenuOffersTheRarelyUsedActionsInOrder() {
+    fun testTheWindowMenuOffersTheRarelyUsedActionsInGroupsWithTheSweepingOnesFencedOff() {
         assertEquals(
             listOf(
-                "Comment on Project", "Walkthrough Layout", "Expand", "Collapse", "Make every open thread live", "Stop agents", "Resolve All", "Delete All",
+                "Comment on Project", "Walkthrough Layout", "Expand", "Collapse", "Select Opened Thread",
+                "---",
+                "Make every open thread live", "Stop agents",
+                "---",
+                "Resolve All", "Delete All",
             ),
             window.gearMenu(),
         )

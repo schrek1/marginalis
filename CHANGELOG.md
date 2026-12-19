@@ -7,25 +7,6 @@ History before 0.1.19 lives in git tags.
 
 ## [Unreleased]
 
-### Fixed
-
-- A narrow Marginalis tool window keeps its title and every header
-  button. Comment on Project, Walkthrough Layout, Expand, Collapse, Make
-  every open thread live, Stop agents, Resolve All and Delete All moved
-  into the window's ⋮ menu; the step arrows, Filter and Submit round stay
-  in the header.
-- In a narrow thread panel, Reply and Agree always show in full; the
-  "⌘⏎ submits" hint shortens first.
-- A thread on a line that code folding joins with the next ones (a
-  short `if` shown on one line) opens from its gutter icon again: the
-  panel shows right under the joined line, and your folds stay as they
-  are.
-- A message with code inside a quote or a list stays readable: the code
-  scrolls sideways in its own box, and the text around it wraps to the
-  panel instead of running past its edge.
-- Your margin survives an IDE that stops in the middle of saving it:
-  the saved threads are replaced in one step, never left half written.
-
 ### Added
 
 - Need more room for a long message? Drag a thread panel's right edge
@@ -41,15 +22,24 @@ History before 0.1.19 lives in git tags.
   in the diff. On removed code, the draft quotes the removed lines. The
   thread sits on your working copy, so when that code isn't there yet,
   the IDE asks you to check out the branch first.
-- A comment on a selection over several lines now covers the whole block: the agent reads every selected line, and a bar in the gutter marks the lines the thread is about.
 - Navigate › Select In › Marginalis finds the thread on the caret's line
   in the tool window, from a file or a review diff, and the file when the
   line has none. A balloon says why when nothing can be selected, or when
   the filter had to reset to show the thread.
 - *Select Opened Thread* can take a keyboard shortcut and is in Find
   Action.
+
 ### Fixed
 
+- A thread on a line that code folding joins with the next ones (a
+  short `if` shown on one line) opens from its gutter icon again: the
+  panel shows right under the joined line, and your folds stay as they
+  are.
+- A message with code inside a quote or a list stays readable: the code
+  scrolls sideways in its own box, and the text around it wraps to the
+  panel instead of running past its edge.
+- Your margin survives an IDE that stops in the middle of saving it:
+  the saved threads are replaced in one step, never left half written.
 - A thread near the end of a short file can be scrolled up past any
   toolbar floating at the bottom of the editor, so its last reply and the
   reply box are always reachable.
@@ -62,11 +52,17 @@ History before 0.1.19 lives in git tags.
   thread stays live and wakes your agent at once. Before, such a thread
   fell silent: no arrow, no live mode, and your reply never reached the
   agent.
+
+## [0.2.12] - 2026-12-18
+
+### Added
+
 - Group consecutive steps by file by default. A new setting in
   Settings › Tools › Marginalis turns "Group Consecutive Steps by File"
-  on for every project that hasn't chosen yet, new projects and
+  on for every project that has not chosen yet, new projects and
   worktrees included. A project that flips the toggle keeps its own
   choice.
+- A comment on a selection over several lines now covers the whole block: the agent reads every selected line, and a bar in the gutter marks the lines the thread is about.
 - See everything in a file at once. A file with margin threads gets a
   Marginalis button in its editor tab row, with the file's thread count
   next to the icon; click it for every thread of the file in one list, from all walkthroughs, loose comments and
@@ -97,6 +93,45 @@ History before 0.1.19 lives in git tags.
 - Your threads stay put when the IDE switches Marginalis off right after
   opening a project, as Settings Sync can do on startup. Before, the
   saved threads of that project were wiped.
+- Choose whether a file's thread count and arrows show beside the editor
+  tabs. Settings › Tools › Marginalis turns them off when you want a
+  quieter tab row. They need a 2026.1 or newer IDE, and they do not
+  show yet when the editor tabs are placed on the left.
+- Step past threads whose code is gone. Previous and Next Margin Thread
+  in File skip orphaned threads by default, and a setting lets them stop
+  there too.
+- Count what still needs you. The count beside the editor tabs shows
+  open threads only, and a setting counts every thread in the file
+  instead.
+
+### Changed
+
+- A thread opens the way you left it. The messages you opened or folded
+  and the Fold All or Expand All you chose come back when you return,
+  for example to a walkthrough step you step back to. Replies you have
+  not read still open, and a thread you never touched folds as before.
+  Everything resets when the IDE restarts.
+
+### Fixed
+
+- Your saved threads are kept when the IDE switches Marginalis off right
+  after opening a project, as Settings Sync can do on startup. Before,
+  the saved threads of that project were wiped.
+- The 12-hour clock on messages and walkthrough titles speaks the IDE's
+  language. On a system set to another language, an English IDE now
+  shows "6:14 PM" instead of the system's word for afternoon.
+- A diff of your local changes in Unified view shows the thread icons
+  in its gutter, as the side-by-side view does, and clicking one opens
+  the thread there.
+- A thread moves to Orphaned as soon as you delete its line. Before, it
+  could stay under Open until something else refreshed the list.
+- A narrow Marginalis tool window keeps its title and every header
+  button. Comment on Project, Walkthrough Layout, Expand, Collapse, Select
+  Opened Thread, Make every open thread live, Stop agents, Resolve All and
+  Delete All moved into the window's ⋮ menu; the step arrows, Filter and
+  Submit round stay in the header.
+- In a narrow thread panel, Reply and Agree always show in full; the
+  "⌘⏎ submits" hint shortens first.
 
 ## [0.2.11] - 2026-11-14
 

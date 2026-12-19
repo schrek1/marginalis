@@ -9,12 +9,12 @@ code. You write in the editor, where the code is. Your agent reads and
 replies between turns over a local HTTP API. Google Docs comments over
 live code, built for you and your agent.
 
-![A margin thread on a line of code: two agent roles debate a design
-question in distinct colors, the user decides, and the agent locks the
-decision in](docs/images/margin-conversation.png)
+![A margin thread on a line of code: a pull request's comments from
+GitHub, then the agent's answer, the user's reply and a drafted
+response](docs/images/pr-conversation.png)
 
-<sub>Captured on v0.1.22, before the 0.1.29 icon family, the Margin tab,
-avatars and Live. More in the [screenshot tour](docs/screenshots.md).</sub>
+<sub>Captured on v0.2.11. More in the
+[screenshot tour](docs/screenshots.md).</sub>
 
 ## How it works
 
@@ -76,8 +76,8 @@ editable until an agent has read it.
 - **Live threads.** Switch a thread to *Live* (⚡) to go back and forth
   on one item without waiting for the next round: each Submit wakes the
   agent you're answering with that thread alone, and the header shows
-  when it is listening or working. ⚡ in the Marginalis tool window
-  makes the whole project live: every open thread, unless you switch
+  when it is listening or working. ⚡ in the Marginalis tool window's
+  ⋮ menu makes the whole project live: every open thread, unless you switch
   that thread off. Settings → Tools → Marginalis sets the default for
   projects you haven't switched. A live thread's gutter mark carries a
   small ⚡, and so does the Marginalis side-bar icon while the whole
@@ -250,3 +250,9 @@ and persistence codec. The plugin module is adapters around it:
 CI runs the Plugin Verifier against the declared 2025.2 floor and the
 latest IntelliJ IDEA the sandbox scenarios run (`marginalis.latestIde`).
 Releases are tags (`v*`).
+
+## Contributing
+
+Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how a
+change gets in and what to expect from us; [AGENTS.md](AGENTS.md) holds
+the project conventions for you and your coding agent.

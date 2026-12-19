@@ -1,5 +1,6 @@
 package dev.marginalis.plugin.settings
 
+import com.intellij.ide.ActivityTracker
 import com.intellij.openapi.options.ConfigurationException
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.util.xmlb.XmlSerializerUtil
@@ -72,6 +73,7 @@ class SettingsPageTest : HttpContractTestCase() {
         assertTrue(page.isTicked("Jump to the next thread after resolving"))
         assertFalse(page.isTicked(STEPS_ACROSS_REVIEW_FILES))
         assertTrue(page.isTicked("Notify when the agent posts elsewhere"))
+        assertFalse(page.isTicked(GROUP_STEPS_BY_DEFAULT))
         assertEquals("Auto (system)", page.chosen(TimeFormat.AUTO))
         assertFalse(page.isModified)
     }
@@ -378,6 +380,27 @@ class SettingsPageTest : HttpContractTestCase() {
         assertFalse(settings.state.keepStepsInReviewAcrossFiles)
     }
 
+    fun testTheTabRowChoicesStartOnAndApplyingOneUpdatesTheToolbarsAndSavesIt() {
+        val page = page()
+        assertTrue(page.isTicked(THREADS_IN_TAB_ROW))
+        assertTrue(page.isTicked(STEPS_SKIP_ORPHANS))
+        assertTrue(page.isTicked(COUNT_OPEN_ONLY))
+        assertTrue(page.comments().toString(), page.comments().any { "a 2026.1 or newer IDE" in it })
+
+        for ((label, saved) in listOf<Pair<String, () -> Boolean>>(
+            THREADS_IN_TAB_ROW to { settings.state.showThreadsInTabRow },
+            STEPS_SKIP_ORPHANS to { settings.state.stepsSkipOrphanedThreads },
+            COUNT_OPEN_ONLY to { settings.state.tabRowCountsOpenThreadsOnly },
+        )) {
+            val before = ActivityTracker.getInstance().count
+            page.tick(label, false)
+            page.apply()
+
+            assertFalse(label, saved())
+            assertTrue(label, ActivityTracker.getInstance().count > before)
+        }
+    }
+
     fun testTheSteppingChoiceDecidesWhetherTheStepYouLeaveFolds() {
         val first = agent.addOnLine(5, "order" to 1, "walkthrough" to "tour", "body" to "Step one")
         agent.addOnLine(15, "order" to 2, "walkthrough" to "tour", "body" to "Step two")
@@ -533,5 +556,9 @@ class SettingsPageTest : HttpContractTestCase() {
         const val ALWAYS_FIRST = "Always show the first message"
         const val ASK_FOR_SUMMARY = "Ask agents to open each reply with a one-line summary"
         const val STEPS_ACROSS_REVIEW_FILES = "Keep walkthrough steps in a pull or merge request review across files (experimental)"
+        const val GROUP_STEPS_BY_DEFAULT = "Group consecutive steps by file by default"
+        const val THREADS_IN_TAB_ROW = "Show a file's margin threads in the editor tab row"
+        const val STEPS_SKIP_ORPHANS = "Previous and Next Margin Thread in File skip orphaned threads"
+        const val COUNT_OPEN_ONLY = "Count only open threads in the tab row"
     }
 }

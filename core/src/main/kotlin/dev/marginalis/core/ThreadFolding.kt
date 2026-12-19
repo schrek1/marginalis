@@ -51,6 +51,10 @@ object ThreadFolding {
         val revealed: Set<String> = emptySet(),
     )
 
+    fun unreadToReopen(left: View, messages: List<Message>): Set<String> =
+        if (left.level != Level.ALL_FOLDED) emptySet()
+        else messages.filter { !it.readByUser && it.id !in left.folded }.mapTo(mutableSetOf()) { it.id }
+
     fun isLong(body: String): Boolean =
         body.lines().filter(String::isNotBlank).sumOf { (it.length + LINE_WIDTH - 1) / LINE_WIDTH } > LONGER_THAN_LINES
 

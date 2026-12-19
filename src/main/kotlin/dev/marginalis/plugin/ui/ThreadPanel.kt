@@ -239,6 +239,7 @@ class ThreadPanel(
     private val openedHere = mutableSetOf<String>()
     private val foldedHere = mutableSetOf<String>()
     private val revealedHere = mutableSetOf<String>()
+    private val openedWhileUnread = mutableSetOf<String>()
     private var headerToolbar: ActionToolbar? = null
 
     init {
@@ -304,12 +305,7 @@ class ThreadPanel(
             KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
             WHEN_ANCESTOR_OF_FOCUSED_COMPONENT,
         )
-        MarginalisStore.getInstance(project).foldViews[thread.id]?.let { left ->
-            level = left.level
-            openedHere += left.opened
-            foldedHere += left.folded
-            revealedHere += left.revealed
-        }
+        MarginalisStore.getInstance(project).rememberedFoldView(thread.id)?.let(::restoreFoldView)
         refresh()
     }
 
@@ -544,6 +540,8 @@ class ThreadPanel(
         openedHere.clear()
         foldedHere.clear()
         revealedHere.clear()
+        openedWhileUnread.clear()
+        rememberFoldView()
         refresh()
         headerToolbar?.updateActionsAsync()
         markReadIfSeenLater()
@@ -656,6 +654,8 @@ class ThreadPanel(
         if (openMessages.none { it.id == message.id }) {
             foldedHere -= message.id
             openedHere += message.id
+            openedWhileUnread -= message.id
+            rememberFoldView()
             refresh()
         }
         validate()
@@ -726,7 +726,6 @@ class ThreadPanel(
                 },
                 BorderLayout.WEST,
             )
-            // In the centre the hint takes only the room Reply and Agree leave, and shortens to "…" in a narrow panel.
             add(
                 JBLabel("⌘⏎ submits").apply {
                     font = JBUI.Fonts.smallFont()
@@ -756,7 +755,7 @@ class ThreadPanel(
 
     private fun quoteIntoReply() {
         val quoted = editor?.selectionModel?.selectedText
-            ?: thread.segment?.exact
+            ?: thread.segment?.let { it.selection.ifEmpty { it.exact } }
             ?: thread.anchorText?.trim()
         if (quoted.isNullOrBlank()) return
         val lang = thread.file?.substringAfterLast('.', "") ?: ""
@@ -1108,13 +1107,6 @@ class ThreadPanel(
             keptInView.mapTo(keptOpen) { it.id }
             keptInView.filterNot { it.readByUser }.mapTo(readWhileOpen) { it.id }
         }
-        // Only what you did is remembered; keptOpen (unread when shown) is per panel, so a reopened read thread folds by the rule.
-        MarginalisStore.getInstance(project).foldViews[thread.id] = ThreadFolding.View(
-            level,
-            opened = openedHere.toSet(),
-            folded = foldedHere.toSet(),
-            revealed = revealedHere.toSet(),
-        )
         val tagged = newTags(thread)
         showsNewTags = openMessages.any { it.id in tagged }
         for (row in rows) {
@@ -1170,13 +1162,16 @@ class ThreadPanel(
 
     private fun foldMessage(id: String) {
         openedHere -= id
+        openedWhileUnread -= id
         foldedHere += id
+        rememberFoldView()
         refresh()
     }
 
     private fun openMessage(id: String) {
-        // Opening what you folded only undoes the fold, so the message follows the rule again (and is remembered so).
-        if (!foldedHere.remove(id) || !opensByRule(id)) openedHere += id
+        val unfoldedBackToTheRule = foldedHere.remove(id) && opensByRule(id)
+        if (!unfoldedBackToTheRule) openedHere += id
+        rememberFoldView()
         refresh()
         markReadIfSeenLater()
     }
@@ -1254,8 +1249,23 @@ class ThreadPanel(
         maximumSize = Dimension(Int.MAX_VALUE, preferredSize.height)
     }
 
+    private fun restoreFoldView(left: ThreadFolding.View) {
+        level = left.level
+        openedHere += left.opened
+        foldedHere += left.folded
+        revealedHere += left.revealed
+        openedWhileUnread += ThreadFolding.unreadToReopen(left, thread.messages)
+    }
+
+    private fun rememberFoldView() {
+        MarginalisStore.getInstance(project).rememberFoldView(
+            thread.id,
+            ThreadFolding.View(level, opened = openedHere.toSet(), folded = foldedHere.toSet(), revealed = revealedHere.toSet()),
+        )
+    }
+
     private fun currentView() =
-        ThreadFolding.View(level, keptOpen, editingMessageId, openedHere, foldedHere, revealedHere)
+        ThreadFolding.View(level, keptOpen, editingMessageId, openedHere + openedWhileUnread, foldedHere, revealedHere)
 
     private fun opensByRule(id: String): Boolean =
         ThreadFolding.rows(thread.messages, currentView(), MarginalisSettings.getInstance().foldingPrefs)
@@ -1288,6 +1298,7 @@ class ThreadPanel(
 
     private fun revealStack(messages: List<Message>) {
         messages.mapTo(revealedHere) { it.id }
+        rememberFoldView()
         refresh()
     }
 

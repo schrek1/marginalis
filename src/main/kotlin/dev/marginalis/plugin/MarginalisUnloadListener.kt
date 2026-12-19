@@ -30,9 +30,9 @@ class MarginalisUnloadListener : DynamicPluginListener {
             FileTurn.redrawAll(project)
             TextOnlyEditorProvider.closeEveryFileShownAsText(project)
             val store = MarginalisStore.getInstance(project)
-            store.syncLines()
-            store.saveNow()
-            val ours = store.threads.all().mapNotNull { store.removeMarker(it) } + store.clearFileGlyphs()
+            store.syncLinesForSaving()
+            store.saveIfSavedThreadsRead()
+            val ours = store.threads.all().mapNotNull { store.removeMarker(it) } + store.clearFileGlyphs() + store.clearSelectionBlocks()
             for (marker in ours) {
                 if (marker.isValid) {
                     DocumentMarkupModel.forDocument(marker.document, project, false)
