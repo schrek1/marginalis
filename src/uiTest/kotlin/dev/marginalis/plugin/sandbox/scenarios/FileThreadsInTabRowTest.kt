@@ -94,8 +94,8 @@ class FileThreadsInTabRowTest : SandboxScenario("file_threads_in_tab_row") {
             atLastThread,
         )
         check(
-            "the arrows' tooltips name Marginalis",
-            listOf(atLastThread.first(), atLastThread.last()).map { it.text } == listOf("Previous Marginalis thread", "Next Marginalis thread"),
+            "the arrows' tooltips name the file's margin threads",
+            listOf(atLastThread.first(), atLastThread.last()).map { it.text } == listOf("Previous Margin Thread in File", "Next Margin Thread in File"),
             atLastThread.map { it.text },
         )
         check("at the last open thread only Previous is enabled", atLastThread.map { it.enabled } == listOf(true, true, false), atLastThread)

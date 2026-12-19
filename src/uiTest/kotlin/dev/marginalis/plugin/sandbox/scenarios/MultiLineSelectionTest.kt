@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * A thread started from a selection over several lines (MARG-282): the agent's `comment_list` carries the whole
- * selected block as `segment.selection`, the anchor stays on the first line, and the margin marks every line of
- * the block with a bar in the gutter.
+ * selected block as `segment.selection`, the anchor stays on the first line, and a bar in the gutter marks every line of
+ * the block while the thread's own marker stays on the first line.
  */
 @Tag("core")
 class MultiLineSelectionTest : SandboxScenario("multi_line_selection") {
@@ -35,7 +35,8 @@ class MultiLineSelectionTest : SandboxScenario("multi_line_selection") {
         check("the thread anchors to the block's first line", thread.get("line")?.asInt == 5, thread)
         check("exact is the block's part on that line", segment?.get("exact")?.asString == FIRST_LINE, thread)
         check("the agent gets the whole selected block", segment?.get("selection")?.asString == BLOCK, thread)
-        check("the margin marks every line of the block with a gutter bar", markedLines(draft) == "4-5:bar", markedLines(draft))
+        check("the thread's own marker covers only the block's first line", markerLines(draft) == "4-4", markerLines(draft))
+        check("a gutter bar marks every line of the block", gutterBarLines() == listOf("4-5"), gutterBarLines())
     }
 
     /** From the start of `def total` to the end of `return sum(values)`, as a reviewer drags it. */
@@ -55,17 +56,36 @@ class MultiLineSelectionTest : SandboxScenario("multi_line_selection") {
         )
     }
 
-    /** The 0-based lines the thread's marker covers, and whether it paints a gutter bar: `first-last:bar|none`. */
-    private fun markedLines(threadId: String): String =
+    /** The 0-based lines the thread's marker covers: `first-last`. */
+    private fun markerLines(threadId: String): String =
         SandboxUi.js(
             """
             var marker = store.markerOf(store.getThreads().byId('$threadId'));
             var document = marker.getDocument();
             (read(function () { return document.getLineNumber(marker.getStartOffset()); }) | 0) + '-' +
-                (read(function () { return document.getLineNumber(marker.getEndOffset()); }) | 0) + ':' +
-                (marker.getLineMarkerRenderer() != null ? 'bar' : 'none')
+                (read(function () { return document.getLineNumber(marker.getEndOffset()); }) | 0)
             """,
         )
+
+    /** The 0-based line ranges in the review target that carry the selection's gutter bar. */
+    private fun gutterBarLines(): List<String> =
+        SandboxUi.js(
+            SandboxUi.EDITORS + """
+            var document = textEditorOf('$REVIEW_TARGET').getDocument();
+            var markup = com.intellij.openapi.editor.impl.DocumentMarkupModel.forDocument(document, project, false);
+            var bars = [];
+            var all = markup == null ? [] : markup.getAllHighlighters();
+            for (var i = 0; i < all.length; i++) {
+                var renderer = all[i].getLineMarkerRenderer();
+                if (renderer != null && String(renderer.getClass().getSimpleName()) == 'SelectionGutterBar') {
+                    var h = all[i];
+                    bars.push((read(function () { return document.getLineNumber(h.getStartOffset()); }) | 0) + '-' +
+                        (read(function () { return document.getLineNumber(h.getEndOffset()); }) | 0));
+                }
+            }
+            bars.join(',')
+            """,
+        ).split(',').filter { it.isNotEmpty() }
 
     private fun listed(threadId: String): JsonObject? =
         Agent.apiGet("comment_list", mapOf("file" to REVIEW_TARGET)).getAsJsonArray("threads")
