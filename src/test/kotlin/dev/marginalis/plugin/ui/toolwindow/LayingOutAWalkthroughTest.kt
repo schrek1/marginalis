@@ -34,19 +34,19 @@ class LayingOutAWalkthroughTest : ToolWindowTestCase() {
         }
     }
 
-    fun testTheHeaderDropdownOffersTheLayoutsAndAfterThemTheGrouping() {
+    fun testTheLayoutMenuOffersTheLayoutsAndAfterThemTheGrouping() {
         assertEquals(
             listOf("By Step Number", "By Folder", "By File", "---", "Group Consecutive Steps by File"),
             window.walkthroughLayoutMenu(),
         )
     }
 
-    fun testTheHeaderDropdownSaysWhatItIsFor() {
-        val dropdown = window.presentation("Walkthrough Layout")
+    fun testTheLayoutMenuSaysWhatItIsFor() {
+        val layoutMenu = window.presentation("Walkthrough Layout")
 
-        assertEquals("Lay out each walkthrough's steps by step number, by folder or by file", dropdown.description)
-        assertSame(AllIcons.Actions.GroupBy, dropdown.icon)
-        assertTrue(dropdown.isPopupGroup)
+        assertEquals("Lay out each walkthrough's steps by step number, by folder or by file", layoutMenu.description)
+        assertSame(AllIcons.Actions.GroupBy, layoutMenu.icon)
+        assertTrue(layoutMenu.isPopupGroup)
     }
 
     fun testAFreshProjectListsStepsByStepNumberWithoutGrouping() {
@@ -433,6 +433,41 @@ class LayingOutAWalkthroughTest : ToolWindowTestCase() {
         assertFalse(reopened.groupsConsecutiveSteps)
     }
 
+    fun testGroupingSavedBeforeTheSettingExistedStillGroupsWithTheSettingUnticked() {
+        MarginalisSettings.getInstance().state.groupConsecutiveStepsByDefault = false
+        val savedByThePreviousVersion = """<State><option name="groupConsecutiveSteps" value="true" /></State>"""
+
+        val reopened = ProjectWalkthroughLayout().apply {
+            loadState(XmlSerializer.deserialize(JDOMUtil.load(savedByThePreviousVersion), ProjectWalkthroughLayout.State::class.java))
+        }
+
+        assertTrue(reopened.groupsConsecutiveSteps)
+    }
+
+    fun testSettingsSayAProjectGroupsByDefaultUntilItsToolWindowChooses() {
+        val page = SettingsPage.open(testRootDisposable)
+
+        assertTrue(
+            page.comments().toString(),
+            "A project follows this until you flip Group Consecutive Steps by File in its Marginalis tool window." in page.comments(),
+        )
+    }
+
+    fun testTickingTheSettingRegroupsWithoutTellingEveryThreadItChanged() {
+        returningWalk()
+        openTheToolWindow()
+        var told = 0
+        val watching = store.threads.observe { told++ }
+
+        try {
+            window.rebuiltBy { groupingByDefaultInSettings(true) }
+        } finally {
+            watching.close()
+        }
+
+        assertEquals(0, told)
+    }
+
     fun testCollapseTreatsAGroupOfStepsInAFileAsALevelLikeAGroupOfProjectSteps() {
         projectFirstWalk()
         window.groupConsecutiveStepsByFile(true)
@@ -471,6 +506,8 @@ class LayingOutAWalkthroughTest : ToolWindowTestCase() {
         assertEquals("MarginalisWalkthroughLayout", storage.name)
         assertEquals(listOf(StoragePathMacros.WORKSPACE_FILE), storage.storages.map { it.value })
     }
+
+    private fun openTheToolWindow() = window.settle()
 
     private fun groupingByDefaultInSettings(on: Boolean) {
         val page = SettingsPage.open(testRootDisposable)

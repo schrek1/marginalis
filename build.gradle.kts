@@ -20,7 +20,7 @@ plugins {
 }
 
 group = "dev.marginalis"
-version = "0.2.11"
+version = "0.2.12"
 
 // Stamp the build version into a resource ping can serve: the platform's
 // plugin-manager lookups (PluginManagerCore.getPlugin AND
@@ -111,7 +111,7 @@ dependencies {
         // floor; CI uses this). Environments that can't reach the JetBrains
         // CDN — like the tenant sandbox — set `marginalis.localIde` in their
         // machine-local ~/.gradle/gradle.properties to point at an installed
-        // IDE instead (see CLAUDE.md).
+        // IDE instead (see AGENTS.md).
         val localIde = providers.gradleProperty("marginalis.localIde").orNull
         if (localIde != null) {
             local(localIde)

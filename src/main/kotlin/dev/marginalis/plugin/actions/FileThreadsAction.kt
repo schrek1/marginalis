@@ -4,6 +4,7 @@ import com.intellij.openapi.actionSystem.ActionButtonComponent
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.openapi.util.text.StringUtil
@@ -11,6 +12,7 @@ import com.intellij.ui.ColoredListCellRenderer
 import com.intellij.ui.SimpleTextAttributes
 import dev.marginalis.core.CommentThread
 import dev.marginalis.core.ThreadStatus
+import dev.marginalis.plugin.settings.MarginalisSettings
 import dev.marginalis.plugin.ui.MarginalisIcons
 import dev.marginalis.plugin.ui.MarkdownRenderer
 import dev.marginalis.plugin.ui.WalkthroughNavigator
@@ -23,10 +25,21 @@ class FileThreadsAction : AnAction() {
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
 
     override fun update(e: AnActionEvent) {
-        val count = TabFile.of(e)?.threads.orEmpty().size
-        e.presentation.isEnabledAndVisible = count > 0
-        e.presentation.icon = if (e.place == FileThreadsTabRowAction.PLACE) CountIcon(MarginalisIcons.Brand, count) else MarginalisIcons.Brand
-        e.presentation.text = if (count == 1) "1 margin thread in this file" else "$count margin threads in this file"
+        val tab = TabFile.of(e)
+        e.presentation.isEnabledAndVisible = tab?.threads.orEmpty().isNotEmpty()
+        if (tab == null || e.place != FileThreadsTabRowAction.PLACE) {
+            e.presentation.icon = MarginalisIcons.Brand
+            return
+        }
+        val openOnly = MarginalisSettings.getInstance().state.tabRowCountsOpenThreadsOnly
+        val count = tab.threadsCountedInTabRow.size
+        e.presentation.icon = CountIcon(MarginalisIcons.Brand, count)
+        e.presentation.text = countText(count, openOnly)
+    }
+
+    private fun countText(count: Int, openOnly: Boolean): String {
+        val kind = if (openOnly) "open margin thread" else "margin thread"
+        return if (count == 1) "1 $kind in this file" else "$count ${kind}s in this file"
     }
 
     override fun actionPerformed(e: AnActionEvent) {
@@ -41,7 +54,12 @@ class FileThreadsAction : AnAction() {
             .setItemChosenCallback(tab::show)
             .createPopup()
         val button = e.inputEvent?.component?.takeIf { it is ActionButtonComponent && it.isShowing }
-        if (button != null) popup.showUnderneathOf(button) else popup.showInBestPositionFor(e.dataContext)
+        val editor = e.getData(CommonDataKeys.EDITOR)
+        when {
+            button != null -> popup.showUnderneathOf(button)
+            editor != null -> popup.showInBestPositionFor(editor)
+            else -> popup.showInBestPositionFor(e.dataContext)
+        }
     }
 
     private class RowRenderer(private val project: Project) : ColoredListCellRenderer<CommentThread>() {
@@ -52,17 +70,20 @@ class FileThreadsAction : AnAction() {
             selected: Boolean,
             hasFocus: Boolean,
         ) {
-            val resolved = thread.status is ThreadStatus.Resolved
-            val plain = if (resolved) SimpleTextAttributes.GRAYED_ATTRIBUTES else SimpleTextAttributes.REGULAR_ATTRIBUTES
+            val notOpen = thread.status !is ThreadStatus.Open
+            val plain = if (notOpen) SimpleTextAttributes.GRAYED_ATTRIBUTES else SimpleTextAttributes.REGULAR_ATTRIBUTES
             icon = MarginalisIcons.markOf(listOf(thread))
             append("${placeOf(thread)}  ", SimpleTextAttributes.GRAYED_ATTRIBUTES)
-            append("${listName(project, thread)}  ", if (resolved) plain else SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
+            append("${listName(project, thread)}  ", if (notOpen) plain else SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
             append(firstWords(thread), plain)
         }
     }
 
     internal companion object {
-        fun placeOf(thread: CommentThread): String = thread.line?.let { "L${it + 1}" } ?: "file"
+        fun placeOf(thread: CommentThread): String = when {
+            thread.status is ThreadStatus.Orphaned -> "orphaned"
+            else -> thread.line?.let { "L${it + 1}" } ?: "file"
+        }
 
         fun listName(project: Project, thread: CommentThread): String =
             thread.order?.let { "${WalkthroughNavigator.title(project, thread)} #$it" } ?: "Comment"

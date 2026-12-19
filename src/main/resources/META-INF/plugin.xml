@@ -97,7 +97,9 @@
             <reference ref="marginalis.nextFileThread"/>
         </group>
         <action id="marginalis.fileThreadsTabRow"
-                class="dev.marginalis.plugin.actions.FileThreadsTabRowAction"/>
+                class="dev.marginalis.plugin.actions.FileThreadsTabRowAction"
+                text="Margin Threads in the Tab Row"
+                description="The file's margin thread count with Previous and Next arrows, beside the editor tabs"/>
         <action id="marginalis.selectOpenedThread"
                 class="dev.marginalis.plugin.ui.toolwindow.SelectOpenedThreadAction"
                 text="Select Opened Thread"

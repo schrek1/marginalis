@@ -11,7 +11,7 @@ data class Segment(
     /** Up to [AnchorPolicy.SEGMENT_CONTEXT] chars after the selection on its line. */
     val suffix: String = "",
     /**
-     * The whole selection when it spans several lines, empty when it stays on one.
+     * The selection, up to its first [AnchorPolicy.SELECTION_MAX_LINES] lines, when it spans several lines; empty when it stays on one.
      * It informs the reader; anchoring uses [exact], the selection's part on its first line.
      */
     val selection: String = "",
@@ -29,13 +29,22 @@ data class Segment(
             val exact = text.substring(start, exactEnd)
             if (exact.isBlank()) return null
             // A selection of whole lines ends on the next line's start; that line isn't part of it.
-            val selected = text.substring(start, end).removeSuffix("\n")
+            val selected = firstLines(text.substring(start, end).removeSuffix("\n"), AnchorPolicy.SELECTION_MAX_LINES)
             return Segment(
                 exact = exact,
                 prefix = text.substring(maxOf(lineStart, start - AnchorPolicy.SEGMENT_CONTEXT), start),
                 suffix = text.substring(exactEnd, minOf(lineEnd, exactEnd + AnchorPolicy.SEGMENT_CONTEXT)),
                 selection = if ('\n' in selected) selected else "",
             )
+        }
+
+        private fun firstLines(text: String, count: Int): String {
+            var cut = -1
+            repeat(count) {
+                cut = text.indexOf('\n', cut + 1)
+                if (cut < 0) return text
+            }
+            return text.substring(0, cut)
         }
     }
 }

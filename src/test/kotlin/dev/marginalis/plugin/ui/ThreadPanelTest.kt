@@ -496,6 +496,22 @@ class ThreadPanelTest : HttpContractTestCase() {
         assertEquals("```kt\nline12\n```\n", user.composer(panel).text)
     }
 
+    fun testQuoteCodeQuotesTheWholeBlockACommentIsAbout() {
+        sample()
+        val editor = user.openFile(SAMPLE, 12)
+        editor.selectionModel.setSelection(editor.document.getLineStartOffset(11), editor.document.getLineEndOffset(12))
+        user.invoke("marginalis.addComment", editor)
+        user.type(user.panel(), "These two?")
+        user.submit(user.panel())
+        val panel = user.panel()
+        editor.selectionModel.removeSelection()
+        user.clickLink(panel, "Reply…")
+
+        user.clickLinkWithTooltip(panel, "Quote code")
+
+        assertEquals("```kt\nval line12 = 12\nval line13 = 13\n```\n", user.composer(panel).text)
+    }
+
     fun testACodeFenceInTheComposerIsHighlightedInItsLanguage() {
         sample()
         val panel = user.open(agent.addOnLine(5))

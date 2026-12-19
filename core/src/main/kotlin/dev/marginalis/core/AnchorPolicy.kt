@@ -10,6 +10,7 @@ object AnchorPolicy {
 
     const val SEARCH_WINDOW = 20
     const val SEGMENT_CONTEXT = 32
+    const val SELECTION_MAX_LINES = 200
 
     sealed interface Anchor {
         val line: Int

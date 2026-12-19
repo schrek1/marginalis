@@ -42,6 +42,25 @@ class ThreadFoldingTest {
     private val firstOpen = FoldingPrefs(keepFirstOpen = true)
 
     @Test
+    fun `reopening a view left all folded reopens every unread message`() {
+        val messages = listOf(unread("u1")) + reads(3) + unread("u5")
+
+        assertEquals(setOf("u1", "u5"), ThreadFolding.unreadToReopen(View(Level.ALL_FOLDED), messages))
+    }
+
+    @Test
+    fun `reopening leaves an unread message you folded yourself folded`() {
+        val messages = reads(2) + unread("u3")
+
+        assertEquals(emptySet(), ThreadFolding.unreadToReopen(View(Level.ALL_FOLDED, folded = setOf("u3")), messages))
+    }
+
+    @Test
+    fun `reopening a view at the default level reopens nothing extra`() {
+        assertEquals(emptySet(), ThreadFolding.unreadToReopen(View(Level.DEFAULT), reads(2) + unread("u3")))
+    }
+
+    @Test
     fun `a read message folds while the last two stay open`() {
         assertEquals(listOf("(m1)", "(m2)", "m3", "m4"), shape(reads(4)))
     }

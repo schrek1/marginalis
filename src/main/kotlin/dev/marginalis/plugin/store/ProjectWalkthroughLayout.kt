@@ -16,7 +16,6 @@ class ProjectWalkthroughLayout : PersistentStateComponent<ProjectWalkthroughLayo
 
     class State {
         var layout: String? = null
-        // null: the project never chose, so it follows the IDE-wide default.
         var groupConsecutiveSteps: Boolean? = null
     }
 
@@ -33,6 +32,9 @@ class ProjectWalkthroughLayout : PersistentStateComponent<ProjectWalkthroughLayo
         set(value) {
             state.layout = value.name
         }
+
+    val groupingFollowsSettings: Boolean
+        get() = state.groupConsecutiveSteps == null
 
     var groupsConsecutiveSteps: Boolean
         get() = state.groupConsecutiveSteps ?: MarginalisSettings.getInstance().state.groupConsecutiveStepsByDefault

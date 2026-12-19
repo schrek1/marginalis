@@ -70,7 +70,7 @@ class MarginToolWindow(private val project: Project, private val disposable: Dis
         private val lifetime = Disposer.newDisposable(parent, "Marginalis test tool window")
         var actions: List<AnAction> = emptyList()
         var gearActions: List<AnAction> = emptyList()
-        val allActions: List<AnAction> get() = actions + gearActions
+        val allActions: List<AnAction> get() = actions + gearActions.filterNot { it is Separator }
         var shownIcon: Icon? = null
         val titles = mutableListOf<String>()
         val balloons = mutableListOf<String>()
@@ -83,7 +83,7 @@ class MarginToolWindow(private val project: Project, private val disposable: Dis
             this.actions = actions.toList()
         }
         override fun setAdditionalGearActions(additionalGearActions: ActionGroup?) {
-            gearActions = additionalGearActions?.getChildren(null)?.filterNot { it is Separator }.orEmpty()
+            gearActions = additionalGearActions?.getChildren(null)?.toList().orEmpty()
         }
         override fun setIcon(icon: Icon) {
             shownIcon = icon
@@ -309,7 +309,7 @@ class MarginToolWindow(private val project: Project, private val disposable: Dis
         action.templatePresentation.text?.let(::listOf) ?: shownChildren(action as ActionGroup)
     }
 
-    fun gearMenu(): List<String> = window.gearActions.map { it.templatePresentation.text }
+    fun gearMenu(): List<String> = window.gearActions.map { if (it is Separator) SEPARATOR else it.templatePresentation.text }
 
     fun presence(): List<String> = window.actions.filterIsInstance<ActionGroup>()
         .filter { it.templatePresentation.text == null }

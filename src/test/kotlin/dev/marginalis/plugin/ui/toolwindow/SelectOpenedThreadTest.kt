@@ -20,8 +20,6 @@ import dev.marginalis.plugin.testing.NeedsADisplay
 import dev.marginalis.plugin.testing.ReviewDiff
 import dev.marginalis.plugin.testing.ReviewDiffs
 import dev.marginalis.plugin.ui.MarginalisDataKeys
-import io.kotest.matchers.collections.shouldNotContain
-import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.runner.RunWith
 
 @RunWith(NeedsADisplay::class)
@@ -31,9 +29,8 @@ class SelectOpenedThreadTest : ToolWindowTestCase() {
         user.editor().caretModel.moveToLogicalPosition(LogicalPosition(line - 1, 0))
     }
 
-    fun testTheTitleBarLeavesItOutWhileFindActionAndTheKeymapStillReachIt() {
-        window.toolbar() shouldNotContain "Select Opened Thread"
-        ActionManager.getInstance().getAction(SelectOpenedThreadAction.ID).shouldNotBeNull()
+    fun testTheWindowMenuActionIsTheRegisteredOneSoFindActionAndTheKeymapReachIt() {
+        assertSame(ActionManager.getInstance().getAction(SelectOpenedThreadAction.ID), window.action("Select Opened Thread"))
     }
 
     fun testItSelectsTheThreadOnTheCaretsLine() {
@@ -92,7 +89,7 @@ class SelectOpenedThreadTest : ToolWindowTestCase() {
         assertEquals("✉ (1/1)  Sample.kt L5  a step", window.selected())
     }
 
-    fun testATitleBarClickLeavesFocusWhereItWas() {
+    fun testAWindowMenuClickLeavesFocusWhereItWas() {
         sample()
         agent.addOnLine(5, "body" to "first")
         user.openFile(SAMPLE, 5)
@@ -171,7 +168,7 @@ class SelectOpenedThreadTest : ToolWindowTestCase() {
         assertTrue(window.selected().toString(), window.selected()!!.endsWith("L8  fresh"))
     }
 
-    fun testATitleBarClickAfterTypingInAReplyBoxSelectsTheThreadOnTheCaretsLine() {
+    fun testAWindowMenuClickAfterTypingInAReplyBoxSelectsTheThreadOnTheCaretsLine() {
         sample()
         val first = agent.addOnLine(5, "body" to "first")
         agent.addOnLine(9, "body" to "second")
@@ -348,7 +345,7 @@ class SelectOpenedThreadTest : ToolWindowTestCase() {
         assertEquals("Sample.kt ✉2", window.selected())
     }
 
-    fun testATitleBarClickAfterTypingInAReviewsReplyBoxSelectsTheThreadOnTheCaretsRow() {
+    fun testAWindowMenuClickAfterTypingInAReviewsReplyBoxSelectsTheThreadOnTheCaretsRow() {
         reviewedThreads()
         val diff = reviewTab(unified = false)
         diff.clickIcon(22)

@@ -796,6 +796,7 @@ class MarginalisRestService : RestService() {
         ApplicationManager.getApplication().runReadAction {
             for ((project, store) in admittedStores(projectFilter)) {
                 listedStores += store
+                store.syncLines()
                 val listed = store.threads.query(
                     file = fileFilter,
                     status = statusFilter,

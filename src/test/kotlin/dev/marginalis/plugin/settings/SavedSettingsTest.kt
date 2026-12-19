@@ -40,6 +40,9 @@ class SavedSettingsTest : MarginalisTestCase() {
             state.keepFirstMessageOpen = true
             state.askForSummaryLine = false
             state.keepStepsInReviewAcrossFiles = true
+            state.showThreadsInTabRow = false
+            state.stepsSkipOrphanedThreads = false
+            state.tabRowCountsOpenThreadsOnly = false
         }
 
         val after = loaded(saved(before))
@@ -52,6 +55,9 @@ class SavedSettingsTest : MarginalisTestCase() {
         assertEquals(FoldingPrefs(LongThreadFolding.FOLD_LONG_READ_MESSAGES, keepFirstOpen = true), after.foldingPrefs)
         assertFalse(after.state.askForSummaryLine)
         assertTrue(after.state.keepStepsInReviewAcrossFiles)
+        assertFalse(after.state.showThreadsInTabRow)
+        assertFalse(after.state.stepsSkipOrphanedThreads)
+        assertFalse(after.state.tabRowCountsOpenThreadsOnly)
         assertEquals(saved(before), saved(after))
     }
 
@@ -146,6 +152,14 @@ class SavedSettingsTest : MarginalisTestCase() {
         assertTrue(fresh.state.keepStepsInReviewAcrossFiles)
         assertEquals(LeavingAStep.FOLD, fresh.leavingAStep)
         assertEquals(emptyList<People.Row>(), fresh.rows)
+    }
+
+    fun testSettingsSavedBeforeTheTabRowChoicesShowTheTabRowSkipOrphansAndCountOpenThreads() {
+        val older = loaded("<State><option name=\"navigationEnabled\" value=\"false\" /></State>")
+
+        assertTrue(older.state.showThreadsInTabRow)
+        assertTrue(older.state.stepsSkipOrphanedThreads)
+        assertTrue(older.state.tabRowCountsOpenThreadsOnly)
     }
 
     fun testSettingsSavedBeforeLongThreadChoicesFoldEveryReadMessageAndAskForASummaryLine() {

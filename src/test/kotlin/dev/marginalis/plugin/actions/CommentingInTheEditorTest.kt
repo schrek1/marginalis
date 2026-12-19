@@ -1,7 +1,13 @@
 package dev.marginalis.plugin.actions
 
+import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.Inlay
+import com.intellij.openapi.editor.impl.DocumentMarkupModel
+import dev.marginalis.core.ThreadStatus
+import dev.marginalis.plugin.testing.PluginUnload
+import dev.marginalis.plugin.ui.MarginalisMarkers
+import dev.marginalis.plugin.ui.ThreadGutterIconRenderer
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.testFramework.PlatformTestUtil
 import dev.marginalis.plugin.store.Authors
@@ -157,7 +163,7 @@ class CommentingInTheEditorTest : HttpContractTestCase() {
         assertTrue(user.gutterIcon(SAMPLE, 12)!!.tooltipText.contains("2 Marginalis threads"))
     }
 
-    fun testASelectionAcrossLinesIsClampedToItsFirstLine() {
+    fun testASelectionAcrossLinesAnchorsOnItsFirstLineAndHandsTheAgentTheWholeBlock() {
         sample()
         val editor = user.openFile(SAMPLE, 12)
         val start = editor.document.getLineStartOffset(11) + "val ".length
@@ -173,6 +179,127 @@ class CommentingInTheEditorTest : HttpContractTestCase() {
         assertEquals("line12 = 12", segment.string("exact"))
         assertEquals("val ", segment.string("prefix"))
         assertFalse(segment.has("suffix"))
+        assertEquals("line12 = 12\n${lineText(13)}\n${lineText(14)}", segment.string("selection"))
+    }
+
+    fun testCommentingOnTheFileWithASelectionAcrossLinesHandsTheAgentTheBlock() {
+        sample()
+        val editor = user.openFile(SAMPLE, 30)
+        editor.selectionModel.setSelection(editor.document.getLineStartOffset(29), editor.document.getLineEndOffset(30))
+
+        user.invoke(commentOnFile, editor)
+        user.type(user.panel(), "Both used everywhere?")
+        user.submit(user.panel())
+        settle()
+
+        val thread = agent.threads().single()
+        assertFalse(thread.has("line"))
+        assertEquals("${lineText(30)}\n${lineText(31)}", thread.getAsJsonObject("segment").string("selection"))
+    }
+
+    fun testAThreadOnSeveralLinesOrphansWhenItsFirstLineIsDeleted() {
+        sample()
+        val editor = user.openFile(SAMPLE, 5)
+        editor.selectionModel.setSelection(editor.document.getLineStartOffset(4) + "val ".length, editor.document.getLineEndOffset(7))
+        user.invoke(addComment, editor)
+        user.type(user.panel(), "These four.")
+        user.submit(user.panel())
+        settle()
+        assertEquals(listOf(4..7), linesUnderAGutterBar())
+
+        eraseLine(5)
+        settle()
+
+        assertEquals("orphaned", agent.threads().single().string("status"))
+        settle()
+        assertEquals(emptyList<IntRange>(), linesUnderAGutterBar())
+    }
+
+    fun testAThreadOnSeveralLinesOrphansOnItsOwnWhenItsFirstLineIsDeleted() {
+        sample()
+        val id = commentOnLines(5, 8)
+
+        eraseLine(5)
+        settle()
+
+        assertTrue(user.thread(id).status is ThreadStatus.Orphaned)
+        assertEquals(emptyList<IntRange>(), linesUnderAGutterBar())
+    }
+
+    fun testAnEditInAFileWithoutThreadsDoesNotReconsiderThreadsElsewhere() {
+        sample()
+        sample("src/Other.kt")
+        val id = agent.addOnLine(20)
+        settle()
+        store.markerOf(user.thread(id))!!.dispose()
+
+        WriteCommandAction.runWriteCommandAction(project) { document("src/Other.kt").insertString(0, "// edited\n") }
+        settle()
+
+        assertTrue(user.thread(id).status is ThreadStatus.Open)
+    }
+
+    fun testUnloadingThePluginRightAfterABlocksFirstLineIsDeletedLeavesNoHighlighterOfOurs() {
+        sample()
+        commentOnLines(5, 8)
+        eraseLine(5)
+
+        assertNull(PluginUnload.forUpdate())
+
+        val document = document()
+        val ours = DocumentMarkupModel.forDocument(document, project, true).allHighlighters
+            .filter { it.lineMarkerRenderer != null || it.gutterIconRenderer is ThreadGutterIconRenderer }
+        assertEquals(emptyList<Any>(), ours)
+    }
+
+    fun testResolvingABlockThreadRemovesItsBarAndReopeningShowsOneBarAgain() {
+        sample()
+        val id = commentOnLines(5, 8)
+
+        agent.post("comment_resolve", "thread_id" to id)
+        settle()
+        assertEquals(emptyList<IntRange>(), linesUnderAGutterBar())
+
+        agent.post("comment_reopen", "thread_id" to id)
+        settle()
+        assertEquals(listOf(4..7), linesUnderAGutterBar())
+    }
+
+    fun testDeletingABlockThreadRemovesItsBar() {
+        sample()
+        val id = commentOnLines(5, 8)
+
+        user.delete(id)
+        settle()
+
+        assertEquals(emptyList<IntRange>(), linesUnderAGutterBar())
+    }
+
+    fun testAttachingABlockThreadAgainLeavesOneBar() {
+        sample()
+        val thread = user.thread(commentOnLines(5, 8))
+
+        MarginalisMarkers.attach(project, thread, document())
+
+        assertEquals(listOf(4..7), linesUnderAGutterBar())
+    }
+
+    private fun commentOnLines(first: Int, last: Int): String {
+        val editor = user.openFile(SAMPLE, first)
+        editor.selectionModel.setSelection(editor.document.getLineStartOffset(first - 1), editor.document.getLineEndOffset(last - 1))
+        user.invoke(addComment, editor)
+        user.type(user.panel(), "These lines.")
+        user.submit(user.panel())
+        settle()
+        editor.selectionModel.removeSelection()
+        return store.threads.all().single().id
+    }
+
+    private fun linesUnderAGutterBar(): List<IntRange> {
+        val document = document()
+        return DocumentMarkupModel.forDocument(document, project, true).allHighlighters
+            .filter { it.isValid && it.lineMarkerRenderer != null }
+            .map { document.getLineNumber(it.startOffset)..document.getLineNumber(it.endOffset) }
     }
 
     fun testABlankSelectionIsAWholeLineComment() {

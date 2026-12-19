@@ -44,31 +44,6 @@ is the shipped record and decision log.
   build.gradle.kts` — the zip's version makes it obvious which build the
   IDE runs (`ping` reports it).
 
-## Dogfooding — the margin protocol
-
-This project reviews itself in its own margins. When the reviewer's IDE
-is running the plugin:
-
-- Sweep unread margin comments at the start of a turn; replies land there,
-  born unread.
-- Never edit a file with open threads — drive each to resolution first
-  (its conclusion becomes part of the edit, or reply why it needs none).
-  An fyi blocks only while a user reply on it awaits your answer, and
-  is never yours to resolve.
-- The resolver is the completer: RESOLVED means the outcome is in the
-  code (or explicitly moot). Approval is a reply — often a one-click
-  Agree, which you answer at once with `comment_agent_state`: `working`
-  when you take the change on (land it, then resolve), `acknowledged`
-  when nothing is left to do (the user resolves).
-- Features are reviewed by live demo, not by walkthrough: build a dev
-  zip, seed demo threads once `ping` reports that version, and wait in
-  the margin. Use a review walkthrough only when the user asks for one;
-  resolve demo threads once the change ships.
-- End a turn that expects the user's reply by starting `comment_wait` in
-  the background (the served guide has the pattern); the user's Submit
-  round — or a Submit in a Live thread — wakes you. After a live wake,
-  answer and wait again.
-
 ## Project conventions
 
 - API `line` parameters are 1-based (as agents read files); the core

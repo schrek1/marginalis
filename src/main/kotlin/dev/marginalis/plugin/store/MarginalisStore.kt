@@ -3,6 +3,9 @@ package dev.marginalis.plugin.store
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.editor.Document
+import com.intellij.openapi.editor.impl.DocumentMarkupModel
 import com.intellij.openapi.editor.markup.RangeHighlighter
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
@@ -40,23 +43,22 @@ class MarginalisStore(private val project: Project) : Disposable {
 
     private val savePending = AtomicBoolean()
 
-    // Until the startup has read the saved file, this store is empty, and saving it would wipe that file.
     @Volatile
-    private var loaded = false
+    private var savedThreadsRead = false
 
-    fun markLoaded() {
-        loaded = true
+    fun markSavedThreadsRead() {
+        savedThreadsRead = true
         if (threads.all().isNotEmpty()) scheduleSave()
     }
 
-    fun saveNow() {
-        if (loaded) MarginalisPersistence.save(project, snapshot())
+    fun saveIfSavedThreadsRead() {
+        if (savedThreadsRead) MarginalisPersistence.save(project, snapshot())
     }
 
     fun scheduleSave() {
         if (!savePending.compareAndSet(false, true)) return
         AppExecutorUtil.getAppScheduledExecutorService().schedule(
-            { if (savePending.getAndSet(false) && !project.isDisposed) saveNow() },
+            { if (savePending.getAndSet(false) && !project.isDisposed) saveIfSavedThreadsRead() },
             SAVE_COALESCING_MILLIS, TimeUnit.MILLISECONDS,
         )
     }
@@ -151,9 +153,13 @@ class MarginalisStore(private val project: Project) : Disposable {
 
     fun snapshot() = ThreadsCodec.Document(threads.all(), handBack.lastAt, threads.deletedRelays)
 
+    @Volatile
+    private var disposed = false
+
     override fun dispose() {
+        disposed = true
         handBack.close()
-        if (savePending.getAndSet(false)) saveNow()
+        if (savePending.getAndSet(false)) saveIfSavedThreadsRead()
     }
 
     // Deliberately not persisted: a draft is a thought in progress, not a record.
@@ -161,9 +167,17 @@ class MarginalisStore(private val project: Project) : Disposable {
 
     data class Draft(val text: String, val to: Addressee?)
 
-    // Not persisted either: what you opened, folded or revealed in a thread, kept so a reopened
-    // panel (a walkthrough step you return to) shows it as you left it, for this IDE session.
-    val foldViews = ConcurrentHashMap<String, ThreadFolding.View>()
+    private val foldViewsThisSession = ConcurrentHashMap<String, ThreadFolding.View>()
+
+    fun rememberFoldView(threadId: String, view: ThreadFolding.View) {
+        foldViewsThisSession[threadId] = view
+    }
+
+    fun rememberedFoldView(threadId: String): ThreadFolding.View? = foldViewsThisSession[threadId]
+
+    fun forgetFoldView(threadId: String) {
+        foldViewsThisSession.remove(threadId)
+    }
 
     private val markers = ConcurrentHashMap<String, RangeHighlighter>()
 
@@ -185,7 +199,23 @@ class MarginalisStore(private val project: Project) : Disposable {
         return all
     }
 
+    private val selectionBlocks = ConcurrentHashMap<String, RangeHighlighter>()
+
+    fun setSelectionBlock(thread: CommentThread, highlighter: RangeHighlighter) {
+        selectionBlocks[thread.id] = highlighter
+    }
+
+    fun removeSelectionBlock(thread: CommentThread): RangeHighlighter? = selectionBlocks.remove(thread.id)
+
+    fun clearSelectionBlocks(): List<RangeHighlighter> {
+        val all = selectionBlocks.values.toList()
+        selectionBlocks.clear()
+        return all
+    }
+
     fun markerOf(thread: CommentThread): RangeHighlighter? = markers[thread.id]
+
+    fun hasMarkerIn(document: Document): Boolean = markers.values.any { it.document === document }
 
     fun setMarker(thread: CommentThread, highlighter: RangeHighlighter) {
         markers[thread.id] = highlighter
@@ -196,9 +226,35 @@ class MarginalisStore(private val project: Project) : Disposable {
     fun isDraft(thread: CommentThread): Boolean = threads.byId(thread.id) == null && thread.messages.isEmpty()
 
     fun syncLine(thread: CommentThread): Int? {
-        orphanIfItsCodeIsGone(thread)
+        if (orphanIfItsCodeIsGone(thread)) announceOrphanedLater(thread)
+        return lineFromMarker(thread)
+    }
+
+    fun syncLines() {
+        threads.all().forEach { syncLine(it) }
+    }
+
+    fun syncLinesForSaving() {
+        threads.all().forEach { thread ->
+            orphanIfItsCodeIsGone(thread)
+            lineFromMarker(thread)
+        }
+    }
+
+    fun orphanThreadsWhoseCodeIsGone() {
+        threads.all().filter(::orphanIfItsCodeIsGone).forEach(threads::notifyChanged)
+    }
+
+    private fun lineFromMarker(thread: CommentThread): Int? {
         markers[thread.id]?.let { thread.line = it.document.getLineNumber(it.startOffset) }
         return thread.line
+    }
+
+    private fun announceOrphanedLater(thread: CommentThread) {
+        ApplicationManager.getApplication().invokeLater(
+            { if (threads.byId(thread.id) != null) threads.notifyChanged(thread) },
+            { disposed || project.isDisposed },
+        )
     }
 
     @Synchronized
@@ -208,11 +264,14 @@ class MarginalisStore(private val project: Project) : Disposable {
         val orphans = thread.status is ThreadStatus.Open
         if (orphans) thread.markOrphaned()
         markers.remove(thread.id, marker)
+        selectionBlocks.remove(thread.id)?.let(::removeFromMarkup)
         return orphans
     }
 
-    fun syncLines() {
-        threads.all().forEach { syncLine(it) }
+    private fun removeFromMarkup(highlighter: RangeHighlighter) {
+        val removal = { if (highlighter.isValid) DocumentMarkupModel.forDocument(highlighter.document, project, false)?.removeHighlighter(highlighter) }
+        val application = ApplicationManager.getApplication()
+        if (application.isDispatchThread) removal() else application.invokeLater(removal, project.disposed)
     }
 
     companion object {

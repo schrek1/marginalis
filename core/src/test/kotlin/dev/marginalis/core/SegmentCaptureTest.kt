@@ -43,6 +43,31 @@ class SegmentCaptureTest {
     }
 
     @Test
+    fun `capture_selectionLongerThanTheCap_keepsItsFirstLinesOnly`() {
+        val longFile = (1..AnchorPolicy.SELECTION_MAX_LINES + 50).joinToString("\n") { "line $it" }
+
+        val segment = Segment.capture(longFile, 0, longFile.length)
+
+        assertEquals((1..AnchorPolicy.SELECTION_MAX_LINES).joinToString("\n") { "line $it" }, segment?.selection)
+    }
+
+    @Test
+    fun `capture_selectionOneLineOverTheCap_dropsItsLastLine`() {
+        val oneOver = (1..AnchorPolicy.SELECTION_MAX_LINES + 1).joinToString("\n") { "line $it" }
+
+        val segment = Segment.capture(oneOver, 0, oneOver.length)
+
+        assertEquals((1..AnchorPolicy.SELECTION_MAX_LINES).joinToString("\n") { "line $it" }, segment?.selection)
+    }
+
+    @Test
+    fun `capture_selectionOfExactlyTheCap_keepsEveryLine`() {
+        val atTheCap = (1..AnchorPolicy.SELECTION_MAX_LINES).joinToString("\n") { "line $it" }
+
+        assertEquals(atTheCap, Segment.capture(atTheCap, 0, atTheCap.length)?.selection)
+    }
+
+    @Test
     fun `capture_blankFirstLinePart_makesNoSegment`() {
         val start = code.indexOf(":\n    if") + 1
 

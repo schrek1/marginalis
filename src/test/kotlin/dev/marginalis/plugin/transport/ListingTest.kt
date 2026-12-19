@@ -6,6 +6,7 @@ import dev.marginalis.core.Message
 import dev.marginalis.plugin.store.Authors
 import dev.marginalis.plugin.testing.Agent
 import java.time.Instant
+import java.util.concurrent.TimeUnit
 
 class ListingTest : HttpContractTestCase() {
 
@@ -190,17 +191,15 @@ class ListingTest : HttpContractTestCase() {
         assertEquals(listOf(open), agent.ids("status" to "OPEN"))
     }
 
-    // FixMe: Known issue - #55 a status filter judges a thread whose line just vanished by its stale status
-    fun testAThreadWhoseLineJustVanishedIsFilteredByItsStaleStatus() {
+    fun testAThreadWhoseLineJustVanishedIsFilteredAsOrphaned() {
         sample()
         val id = agent.addOnLine(9)
         eraseLine(9)
 
-        assertEquals(emptyList<String>(), agent.ids("status" to "orphaned"))
-        val listedAsOpen = agent.threads("status" to "open").single()
-        assertEquals(id, listedAsOpen.id)
-        assertEquals("orphaned", listedAsOpen.string("status"))
-        assertEquals(listOf(id), agent.ids("status" to "orphaned"))
+        val beforeTheIdeLooksAgain = agent.getAsync("comment_list", "status" to "orphaned").get(15, TimeUnit.SECONDS)
+
+        assertEquals(listOf(id), beforeTheIdeLooksAgain.json.getAsJsonArray("threads").map { it.asJsonObject.id })
+        assertEquals(emptyList<String>(), agent.ids("status" to "open"))
     }
 
     fun testAnUnknownStatusIsATeaching400() {
